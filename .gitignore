@@ -1,0 +1,11 @@
+node_modules/
+dist/
+freebuff-sites-build/
+.gh/
+.timer/
+tools/out/
+tools/cache/
+tools/apt/
+tools/syslibs/
+tools/fontcache/
+tools/*.log

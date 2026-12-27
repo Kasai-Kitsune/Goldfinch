@@ -1,0 +1,19 @@
+{
+  "name": "goldfinch",
+  "version": "1.0.0",
+  "description": "GOLDFINCH — a 3D spy campaign shooter in the lineage of GoldenEye 007",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3000"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "vite": "^5.4.11"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
