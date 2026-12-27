@@ -1,0 +1,45 @@
+name: bootstrap
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Space-separated archive part URLs (joined in order)
+        required: true
+      sha256:
+        description: SHA-256 of the joined archive
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download archive parts
+        env:
+          URLS: ${{ inputs.urls }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          : > /tmp/project.tar.gz
+          for u in $URLS; do
+            curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/part.bin "$u"
+            cat /tmp/part.bin >> /tmp/project.tar.gz
+          done
+          echo "$SHA256  /tmp/project.tar.gz" | sha256sum -c -
+          rm -rf /tmp/project && mkdir -p /tmp/project
+          tar -xzf /tmp/project.tar.gz -C /tmp/project
+      - name: Replace tree with archive and push
+        run: |
+          set -euo pipefail
+          shopt -s dotglob
+          for p in *; do
+            case "$p" in .git|.github) continue;; esac
+            rm -rf -- "$p"
+          done
+          cp -a /tmp/project/. .
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import GOLDFINCH game with recorded score"
+          git push origin HEAD:main
