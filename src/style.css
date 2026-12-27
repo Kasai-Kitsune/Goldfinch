@@ -340,14 +340,16 @@ button { -webkit-tap-highlight-color: transparent; }
 @supports (backdrop-filter: blur(2px)) { .watch { backdrop-filter: blur(5px); } }
 .watch-face::before { content: ''; position: absolute; inset: 4.5%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(239, 230, 207, .5) 0deg .5deg, transparent .5deg 6deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70.5%, transparent 71.5%); mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70.5%, transparent 71.5%); }
 .watch-screen { position: relative; width: 76%; height: 76%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #243440, #0c1419 58%, #05090c); box-shadow: inset 0 0 46px rgba(0, 0, 0, .95), inset 0 0 0 2px rgba(217, 169, 63, .35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; overflow: hidden; }
-.watch-screen::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px); pointer-events: none; }
-.wf-top { display: flex; justify-content: space-between; width: 62%; font: 9px var(--font-mono); letter-spacing: .18em; color: rgba(121, 199, 216, .75); text-transform: uppercase; }
-.wf-arcs { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wf-time { font-family: var(--font-display); font-size: clamp(38px, 4.2vw, 56px); letter-spacing: .06em; color: var(--gold-hi); line-height: 1; text-shadow: 0 0 18px rgba(217, 169, 63, .5); position: relative; z-index: 1; }
-.wf-sub { font: 10px var(--font-mono); letter-spacing: .18em; color: rgba(239, 230, 207, .72); text-transform: uppercase; position: relative; z-index: 1; }
+.watch-screen::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px); pointer-events: none; z-index: 3; }
+.wf-top { display: flex; justify-content: space-between; width: 62%; font: 9px var(--font-mono); letter-spacing: .18em; color: rgba(121, 199, 216, .75); text-transform: uppercase; position: relative; z-index: 2; }
+.wf-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.wf-avatar { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 56%, rgba(0, 0, 0, .8) 78%, transparent 97%); mask-image: radial-gradient(circle at 50% 46%, #000 56%, rgba(0, 0, 0, .8) 78%, transparent 97%); }
+.watch-screen::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 38%, transparent 34%, rgba(4, 9, 12, .34) 72%, rgba(4, 8, 11, .82) 100%); z-index: 1; pointer-events: none; }
+.wf-time { font-family: var(--font-display); font-size: clamp(38px, 4.2vw, 56px); letter-spacing: .06em; color: var(--gold-hi); line-height: 1; text-shadow: 0 0 18px rgba(217, 169, 63, .5), 0 2px 10px rgba(0, 0, 0, .9); position: relative; z-index: 2; }
+.wf-sub { font: 10px var(--font-mono); letter-spacing: .18em; color: rgba(239, 230, 207, .72); text-transform: uppercase; position: relative; z-index: 2; }
 .wf-sub b { color: var(--cream); font-weight: 400; }
-.wf-status { font: 600 13px var(--font-ui); letter-spacing: .3em; color: #ff8a7a; margin-top: 2px; animation: blink 1.6s steps(2) infinite; position: relative; z-index: 1; }
-.wf-vitals { display: flex; gap: 14px; font: 11px var(--font-mono); letter-spacing: .1em; color: rgba(239, 230, 207, .8); position: relative; z-index: 1; }
+.wf-status { font: 600 13px var(--font-ui); letter-spacing: .3em; color: #ff8a7a; margin-top: 2px; animation: blink 1.6s steps(2) infinite; position: relative; z-index: 2; }
+.wf-vitals { display: flex; gap: 14px; font: 11px var(--font-mono); letter-spacing: .1em; color: rgba(239, 230, 207, .8); position: relative; z-index: 2; }
 .wf-vitals b { font-weight: 400; color: var(--gold-hi); }
 .watch-right { display: flex; flex-direction: column; min-width: 0; max-height: 92vh; }
 .watch-head h2 { font-family: var(--font-display); font-size: clamp(32px, 3.4vw, 46px); letter-spacing: .04em; line-height: 1; margin: 4px 0 12px; }

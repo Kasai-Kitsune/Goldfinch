@@ -2,7 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - freebuff/c77e5622dbe9b1e090fd6b4e
   workflow_dispatch:
 
 permissions:
@@ -21,7 +23,7 @@ jobs:
       - name: Checkout
         env:
           TOKEN: ${{ github.token }}
-        run: git clone --depth 1 --branch main "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+        run: git clone --depth 1 --branch "${GITHUB_REF_NAME}" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

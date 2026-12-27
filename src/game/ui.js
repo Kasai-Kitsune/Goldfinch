@@ -1,6 +1,7 @@
 // DOM user interface: loading, menu, mission select, briefing, debrief, Q-Watch, manual, options.
 import { WEAPONS, GADGET_INFO } from './weapons.js';
 import { audio } from '../engine/audio.js';
+import { WatchAvatar } from './avatar.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['screen-loading', 'screen-menu', 'screen-briefing', 'screen-debrief', 'screen-failed', 'screen-watch', 'screen-manual', 'screen-credits', 'screen-options'];
@@ -38,6 +39,7 @@ export class UI {
     this.brief = { levelId: null, diff: 0 };
     this.watchTab = 'status';
     this._watchTimer = null;
+    this.avatar = null;
     this._resetArmed = false;
     this.manualBack = 'menu';
     this.optionsBack = 'menu';
@@ -46,6 +48,7 @@ export class UI {
   hideAll() {
     for (const id of SCREENS) $(id).classList.add('hidden');
     if (this._watchTimer) { clearInterval(this._watchTimer); this._watchTimer = null; }
+    if (this.avatar) { this.avatar.dispose(); this.avatar = null; }
   }
   show(id) { this.hideAll(); $(id).classList.remove('hidden'); }
 
@@ -266,6 +269,7 @@ export class UI {
       <div class="watch-left">
         <div class="watch-face">
           <div class="watch-screen">
+            <canvas id="wf-avatar" class="wf-avatar" width="320" height="320"></canvas>
             <svg class="wf-arcs" viewBox="0 0 200 200">
               <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/>
               <circle id="wf-hp" cx="100" cy="100" r="92" fill="none" stroke="#f2c14e" stroke-width="5" stroke-linecap="round" stroke-dasharray="578" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
@@ -302,6 +306,7 @@ export class UI {
     $('watch-abort').onclick = () => { audio.sfx('ui_back'); g.abortToSelect(); };
     this.renderWatchTab();
     this.updateWatchFace();
+    const av = $('wf-avatar'); if (av) { this.avatar = new WatchAvatar(av, 'wren'); }
     if (this._watchTimer) clearInterval(this._watchTimer);
     this._watchTimer = setInterval(() => this.updateWatchFace(), 500);
   }
@@ -441,8 +446,8 @@ export class UI {
       <div class="credit-block">
         <h3>GOLDFINCH</h3>
         <p>A browser-built spy campaign shooter made as an original homage to the mission-based 3D shooters of the late nineties — above all <b>GoldenEye 007</b> (Rare, Nintendo 64, 1997) and its handheld remake <b>GoldenEye 007</b> (n-Space, Nintendo DS/DSi, 2010).</p>
-        <p>Every model, texture and sound effect in this game is generated at runtime from code. The music is an original score of eighteen cues written for GOLDFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
-        <p class="small">ENGINE — three.js r170 · WebGL 2 · Vite<br>ART — procedural canvas textures, primitive-built characters and view models<br>AUDIO — WebAudio sound effects · original score: Goldfinch, Eyes Only, Byeloye More, Quiet Plant, Scramble, White Static, Sub-level Two, MV Kestrel, Ceniza, Sub-level Four, The Cradle, The Keyholder, The Philanthropist, Final Descent, Alarm Raised, Operation Complete, Operation Compromised, Extraction<br>TYPEFACES — Bebas Neue, Barlow Semi Condensed, Share Tech Mono<br>DESIGN — nine missions across three acts, three clearances each, three objective tiers</p>
+        <p>The world, weapons, textures and sound effects in this game are generated from code. Enemy and NPC bodies are skinned characters built offline with Google's GNM body model and dressed with procedural clothing, helmets, goggles, masks and gear; Wren's body comes from the uploaded player mesh and appears on the Q-Watch. The music is an original score of eighteen cues written for GOLDFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
+        <p class="small">ENGINE — three.js r170 · WebGL 2 · Vite<br>ART — procedural canvas textures, GNM-built skinned characters and gear, primitive-built world and view models<br>AUDIO — WebAudio sound effects · original score: Goldfinch, Eyes Only, Byeloye More, Quiet Plant, Scramble, White Static, Sub-level Two, MV Kestrel, Ceniza, Sub-level Four, The Cradle, The Keyholder, The Philanthropist, Final Descent, Alarm Raised, Operation Complete, Operation Compromised, Extraction<br>TYPEFACES — Bebas Neue, Barlow Semi Condensed, Share Tech Mono<br>DESIGN — nine missions across three acts, three clearances each, three objective tiers</p>
         <p class="small">“For England, Wren.” — M</p>
       </div>
     </div>`;

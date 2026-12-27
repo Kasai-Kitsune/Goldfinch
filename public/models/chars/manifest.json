@@ -1,0 +1,180 @@
+{
+ "variants": {
+  "soldier": [
+   {
+    "id": "soldier_a",
+    "file": "soldier_a.bin",
+    "height": 1.719,
+    "scale": 1.0,
+    "tris": 10586
+   },
+   {
+    "id": "soldier_b",
+    "file": "soldier_b.bin",
+    "height": 1.837,
+    "scale": 1.0,
+    "tris": 10557
+   },
+   {
+    "id": "soldier_c",
+    "file": "soldier_c.bin",
+    "height": 1.648,
+    "scale": 1.0,
+    "tris": 10576
+   }
+  ],
+  "officer": [
+   {
+    "id": "officer_a",
+    "file": "officer_a.bin",
+    "height": 1.763,
+    "scale": 1.0,
+    "tris": 10784
+   },
+   {
+    "id": "officer_b",
+    "file": "officer_b.bin",
+    "height": 1.825,
+    "scale": 1.0,
+    "tris": 10779
+   }
+  ],
+  "heavy": [
+   {
+    "id": "heavy_a",
+    "file": "heavy_a.bin",
+    "height": 1.828,
+    "scale": 1.05,
+    "tris": 10234
+   },
+   {
+    "id": "heavy_b",
+    "file": "heavy_b.bin",
+    "height": 1.857,
+    "scale": 1.04,
+    "tris": 10251
+   }
+  ],
+  "crew": [
+   {
+    "id": "crew_a",
+    "file": "crew_a.bin",
+    "height": 1.72,
+    "scale": 1.0,
+    "tris": 9394
+   },
+   {
+    "id": "crew_b",
+    "file": "crew_b.bin",
+    "height": 1.688,
+    "scale": 1.0,
+    "tris": 9376
+   },
+   {
+    "id": "crew_c",
+    "file": "crew_c.bin",
+    "height": 1.821,
+    "scale": 1.0,
+    "tris": 9364
+   }
+  ],
+  "merc": [
+   {
+    "id": "merc_a",
+    "file": "merc_a.bin",
+    "height": 1.755,
+    "scale": 1.0,
+    "tris": 10613
+   },
+   {
+    "id": "merc_b",
+    "file": "merc_b.bin",
+    "height": 1.741,
+    "scale": 1.0,
+    "tris": 10641
+   },
+   {
+    "id": "merc_c",
+    "file": "merc_c.bin",
+    "height": 1.723,
+    "scale": 1.0,
+    "tris": 10618
+   }
+  ],
+  "scientist": [
+   {
+    "id": "scientist_a",
+    "file": "scientist_a.bin",
+    "height": 1.705,
+    "scale": 1.0,
+    "tris": 8319
+   },
+   {
+    "id": "scientist_b",
+    "file": "scientist_b.bin",
+    "height": 1.614,
+    "scale": 0.98,
+    "tris": 8324
+   }
+  ],
+  "hostage": [
+   {
+    "id": "hostage_volkov",
+    "file": "hostage_volkov.bin",
+    "height": 1.674,
+    "scale": 1.0,
+    "tris": 8660
+   },
+   {
+    "id": "hostage_nadia",
+    "file": "hostage_nadia.bin",
+    "height": 1.697,
+    "scale": 0.98,
+    "tris": 9544
+   }
+  ],
+  "ally": [
+   {
+    "id": "ally_a",
+    "file": "ally_a.bin",
+    "height": 1.777,
+    "scale": 1.0,
+    "tris": 10635
+   }
+  ],
+  "voss": [
+   {
+    "id": "voss",
+    "file": "voss.bin",
+    "height": 1.788,
+    "scale": 1.0,
+    "tris": 8707
+   }
+  ],
+  "boss": [
+   {
+    "id": "boss_barros",
+    "file": "boss_barros.bin",
+    "height": 1.915,
+    "scale": 1.045,
+    "tris": 12157
+   },
+   {
+    "id": "boss_kane",
+    "file": "boss_kane.bin",
+    "height": 1.847,
+    "scale": 1.04,
+    "tris": 9018
+   }
+  ],
+  "player": [
+   {
+    "id": "wren",
+    "file": "wren.bin",
+    "height": 1.648,
+    "scale": 1.0,
+    "tris": 11124
+   }
+  ]
+ }
+}
