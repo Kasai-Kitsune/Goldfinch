@@ -9,3 +9,5 @@ tools/apt/
 tools/syslibs/
 tools/fontcache/
 tools/*.log
+__pycache__/
+*.pyc

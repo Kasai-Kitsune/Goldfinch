@@ -71,7 +71,7 @@ export class Enemy {
     this.facingLock = def.facingLock ?? false;
     this.hittable = def.hittable !== false;
     this.cowerPose = 0;
-    this.char = new Character(def.char || td.char, { palette: def.palette, weaponKind: def.weaponKind ?? (this.gun ? this.gun.weaponKind : (td.weaponKind ?? null)), scale: def.scale });
+    this.char = new Character(def.char || td.char, { palette: def.palette, weaponKind: def.weaponKind ?? (this.gun ? this.gun.weaponKind : (td.weaponKind ?? null)), scale: def.scale, name: def.name, tag: def.tag, id: def.id, variant: def.variant });
     this.scale = this.char.scale;
     this.mesh = this.char.group; this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.yaw + Math.PI;
     game.scene.add(this.mesh);
@@ -496,6 +496,7 @@ export class Enemy {
 
   dispose() {
     this.game.scene.remove(this.mesh);
-    this.mesh.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); } });
+    // character geometry is shared between instances; only drop the per-instance skeleton
+    if (this.char && this.char.dispose) this.char.dispose();
   }
 }

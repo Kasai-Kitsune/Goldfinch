@@ -5,6 +5,7 @@ import { audio } from './engine/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './game/hud.js';
 import { UI } from './game/ui.js';
+import { preloadCharacters } from './game/chars.js';
 
 const app = document.getElementById('app');
 const wrap = document.getElementById('canvas-wrap');
@@ -89,7 +90,7 @@ function enter() {
 ui.showLoading();
 
 // let fonts load and first frames render before enabling the button
-Promise.all([document.fonts ? document.fonts.ready : Promise.resolve()]).then(() => {
+Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), preloadCharacters()]).then(() => {
   requestAnimationFrame(() => {
     setTimeout(() => {
       if (params.has('level')) {

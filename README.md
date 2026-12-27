@@ -46,7 +46,10 @@ npm run preview   # serve dist/ on port 3000
 
 ## How it is built
 
-- three.js r170 and Vite, plain JavaScript. No downloaded models, textures or sound effects: the world, characters and weapons are built from primitives, textures are drawn on a canvas, and sound effects are synthesised with WebAudio.
+- three.js r170 and Vite, plain JavaScript. The world and weapons are built from primitives, textures are drawn on a canvas, and sound effects are synthesised with WebAudio.
+- Characters are real skinned meshes. Bodies are generated offline with Google's GNM (Generative Body Model) body tool and dressed by `tools/gnm/`: clothing, helmets, goggles, balaclavas, masks and gear hide the body-model surface. The 22 variants (soldiers, officers, heavy troopers, crew, mercenaries, scientists, hostages, ally, Voss, Colonel Barros, Silas Kane and Wren) are written as compact `GFCH` files to `public/models/chars/` and loaded by `src/game/chars.js`; each enemy gets its own 20-bone skeleton and procedural animation (`src/game/character.js`). Male bodies are the default; named characters get their own designs (Col. Barros, Silas Kane, Voss, Dr. Volkov, Nadia Kuznetsova with a female body), and Wren uses the uploaded body mesh.
+- Wren's body is built from the uploaded `gnm_body_me.glb` mesh and is shown on the Q-Watch 3D avatar (`src/game/avatar.js`).
+- Rebuild the character files with `python tools/gnm/build_characters.py --preview` from a Python environment that has the `gnm` package (github.com/google/GNM), `numpy`, `scipy`, `trimesh`, `fast-simplification` and `pillow` installed. Previews are written to `tools/out/chars/`.
 - The score is stored as Ogg Opus in `public/audio/` and decoded with WebAudio. If a file cannot be loaded, a built-in synth sequencer takes over.
 - `vite.config.js` sets `base: './'`, so the built site runs at a domain root or under a sub-path.
 - `tools/regress.sh` runs the Playwright test flows against the dev server on port 3000. `node tools/drive.mjs tools/flows/prod.mjs` runs the production smoke flow; set `BASE=<url>` to point a flow at a preview server or the live site.
