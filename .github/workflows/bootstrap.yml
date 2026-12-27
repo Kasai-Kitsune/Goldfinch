@@ -16,7 +16,6 @@ jobs:
   import:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - name: Download archive parts
         env:
           URLS: ${{ inputs.urls }}
@@ -31,9 +30,15 @@ jobs:
           echo "$SHA256  /tmp/project.tar.gz" | sha256sum -c -
           rm -rf /tmp/project && mkdir -p /tmp/project
           tar -xzf /tmp/project.tar.gz -C /tmp/project
-      - name: Replace tree with archive and push
+      - name: Replace tree and push
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          git clone --depth 1 --branch main "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/repo
+          cd /tmp/repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           shopt -s dotglob
           for p in *; do
             case "$p" in .git|.github) continue;; esac
@@ -41,5 +46,5 @@ jobs:
           done
           cp -a /tmp/project/. .
           git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import GOLDFINCH game with recorded score"
+          git commit -m "Import GOLDFINCH game with recorded score"
           git push origin HEAD:main
