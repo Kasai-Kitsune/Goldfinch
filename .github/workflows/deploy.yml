@@ -1,5 +1,7 @@
 name: Deploy to GitHub Pages
 
+# Feature branches deploy to the same Pages site when the github-pages environment
+# allows them (Settings -> Environments -> github-pages -> Deployment branches).
 on:
   push:
     branches:
