@@ -34,8 +34,9 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          git clone --depth 1 --branch main "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/repo
+          set -uo pipefail
+          step() { local name="$1"; shift; if ! "$@" >/tmp/out.txt 2>&1; then echo "::error::${name} failed: $(tr '\n' ' ' </tmp/out.txt | sed -E 's#x-access-token:[^@]*@#x-access-token:***@#g' | cut -c1-500)"; exit 1; fi; }
+          step clone git clone --depth 1 --branch main "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/repo
           cd /tmp/repo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -44,7 +45,8 @@ jobs:
             case "$p" in .git|.github) continue;; esac
             rm -rf -- "$p"
           done
-          cp -a /tmp/project/. .
+          step copy cp -a /tmp/project/. .
           git add -A
-          git commit -m "Import GOLDFINCH game with recorded score"
-          git push origin HEAD:main
+          step commit git commit -m "Import GOLDFINCH game with recorded score"
+          step push git push origin HEAD:main
+          echo "::notice::Import pushed $(git rev-parse --short HEAD)"
