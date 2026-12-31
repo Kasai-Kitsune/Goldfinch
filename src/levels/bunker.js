@@ -48,10 +48,11 @@ export default {
     w.lamp(0, 3.38, 43.2, { color: 0xd8e6ff, intensity: 11, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0 });
     w.lamp(0, 3.38, 37.4, { color: 0xd8e6ff, intensity: 11, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0 });
     // supply drop in the corridor: two stacked crates hide the insertion point from the corridor
-    // and the operations hall, with a walkway on each side
+    // and the operations hall, with a walkway on each side; the drop crate sits further down
+    // the corridor so it does not narrow the east walkway
     crateStack(w, 0.5, 43.6, 0, [[0, 0, 0], [0, 1.1, 0]]);
     crateStack(w, -0.55, 43.6, 0, [[0, 0, 0], [0, 1.1, 0]]);
-    w.crate(1.7, 42.2, 0, { size: 0.9, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    w.crate(1.7, 39.6, 0, { size: 0.9, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     w.crate(-1.7, 36.0, 0, { size: 0.9 });
     w.pickup('ammo', '9mm', 1.8, 0.05, 41.0, { amount: 21 });
     w.door({ id: 'bunk-h1', x: 0, z: 34, y: 0, w: 3.0, h: 3.0, axis: 'x', mat: 'metalDark', name: 'Operations door', double: true, window: true });
@@ -303,6 +304,6 @@ export default {
     // ---------- spawn / intro ----------
     // Insertion is the dead end of the service corridor behind the crate stack.
     w.spawnPoint = { x: -0.5, y: 0.05, z: 45.5, yaw: -0.8 };
-    w.introCam = { from: [0, 2.4, 46.0], to: [0, 2.05, 45.2], lookFrom: [0, 1.9, 34], look: [0, 1.9, 34], dur: 2.8 };
+    w.introCam = { from: [0, 2.4, 46.0], to: [1.6, 2.0, 45.3], lookFrom: [0, 1.9, 34], look: [0, 1.9, 34], dur: 2.8 };
   },
 };

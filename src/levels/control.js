@@ -341,6 +341,6 @@ export default {
     // ---------- spawn / intro ----------
     // Insertion is the south-west corner of the entry corridor behind the crate stack.
     w.spawnPoint = { x: -0.9, y: 0.05, z: 49.2, yaw: -0.42 };
-    w.introCam = { from: [0, 2.6, 50.0], to: [0, 2.05, 47.6], lookFrom: [0, 2.0, 40], look: [0, 2.0, 34], dur: 2.8 };
+    w.introCam = { from: [0, 2.6, 50.0], to: [0.45, 2.05, 48.6], lookFrom: [0, 2.0, 40], look: [0, 2.0, 34], dur: 2.8 };
   },
 };
