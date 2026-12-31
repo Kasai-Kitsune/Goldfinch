@@ -46,6 +46,9 @@ export default {
     w.sign('SEVERNAYA ICE HARBOUR', -4.34, 3.9, 48.2, 3.4, 0.5, Math.PI / 2, { bg: '#22303f', fg: '#e9ddc2', border: '#d9a93f', size: 40 });
     lampPost(w, 4.1, 46.0, 0, { color: 0xffd28a, intensity: 20, dist: 16, h: 4.6 });
     crateStack(w, 3.1, 49.8, 0, [[0, 0, 0], [0, 0, 1.1]]);
+    // stacked cargo across the middle of the pier hides the insertion point from the deck
+    crateStack(w, 0.5, 48.5, 0, [[0, 0, 0], [0, 1.1, 0]]);
+    crateStack(w, -0.55, 48.5, 0, [[0, 0, 0], [0, 1.1, 0]]);
     w.pickup('ammo', '9mm', -3.4, 0.05, 46.4, { amount: 21 });
     w.interact({ pos: [0, 1.2, 44.8], radius: 2.6, hold: 0, prompt: 'MV Kestrel — storm warning in force', enabled: () => true, use: (game) => { game.audio.sfx('beep', { vol: 0.5 }); } });
 
@@ -282,8 +285,8 @@ export default {
       E('sniper', 0.8, 43.2, { yaw: Math.PI, stationary: true, sightRange: 30, name: 'Stern marksman' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.4, z: 50.2, y: 0, yaw: 0, group: 'ship' }, { type: 'guard', x: 1.4, z: 50.2, y: 0, yaw: 0, group: 'ship' }, { type: 'guard', x: 0, z: 49.4, y: 0, yaw: 0, group: 'ship' }],
-      [{ type: 'guard', x: -1.4, z: 50.2, y: 0, yaw: 0, group: 'ship' }, { type: 'officer', x: 0.6, z: 50.2, y: 0, yaw: 0, group: 'ship', weapon: 'dd44' }, { type: 'heavy', x: -0.4, z: 49.2, y: 0, yaw: 0, group: 'ship', weapon: 'zmg' }],
+      [{ type: 'guard', x: -3.0, z: 39.2, y: 0, yaw: Math.PI, group: 'ship' }, { type: 'guard', x: -4.0, z: 39.9, y: 0, yaw: Math.PI, group: 'ship' }, { type: 'guard', x: -2.0, z: 38.6, y: 0, yaw: Math.PI, group: 'ship' }],
+      [{ type: 'guard', x: -4.2, z: 39.0, y: 0, yaw: Math.PI, group: 'ship' }, { type: 'officer', x: -3.2, z: 39.8, y: 0, yaw: Math.PI, group: 'ship', weapon: 'dd44' }, { type: 'heavy', x: -2.4, z: 39.2, y: 0, yaw: Math.PI, group: 'ship', weapon: 'zmg' }],
     ];
 
     // ---------- waypoints ----------
@@ -296,7 +299,8 @@ export default {
     g.hooks.onCameraDestroyed = (game) => { game.hud.toast('Camera disabled', 'item'); };
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 49.4, yaw: 0 };
-    w.introCam = { from: [7.5, 7.6, 58], to: [1.5, 3.4, 49.5], lookFrom: [0, 2.4, 20], look: [0, 2.2, 6], dur: 3.4 };
+    // Insertion is the south end of the pier behind the cargo stack.
+    w.spawnPoint = { x: -0.45, y: 0.05, z: 50.35, yaw: -0.7 };
+    w.introCam = { from: [7.5, 7.6, 58], to: [1.5, 3.4, 52.5], lookFrom: [0, 2.4, 20], look: [0, 2.2, 6], dur: 3.4 };
   },
 };

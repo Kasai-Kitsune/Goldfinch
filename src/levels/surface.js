@@ -66,6 +66,8 @@ export default {
     w.crate(-6.6, 34.6, 0, { size: 1.1, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     w.pickup('ammo', '9mm', 4.2, 0.05, 38.4, { amount: 21 });
     truck(w, 5.6, 24.0, 0, { mat: 'green', ry: 0, len: 5.8 });
+    // spawn cover: a snowed-in supply truck parked east of the road hides the insertion point
+    truck(w, 6.6, 40.6, 0, { mat: 'green', ry: 0, len: 5.8 });
 
     // ---------- watchtower west (sniper) ----------
     watchtower(w, -24, 11, 0, { h: 3.3, mat: 'metalDark', floorMat: 'metalDark', roofMat: 'metalDark' });
@@ -258,8 +260,8 @@ export default {
       E('heavy', 6.4, -12.4, { patrol: [[6.4, -12.6], [2.4, -16.6], [-8.6, -16.4]], weapon: 'zmg', hp: 195, name: 'Yard heavy' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.6, z: 44.4, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: 1.6, z: 44.2, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: 0.0, z: 45.2, y: 0, yaw: 0, group: 'surf' }],
-      [{ type: 'guard', x: -1.8, z: 44.4, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: 1.8, z: 44.4, y: 0, yaw: 0, group: 'surf' }, { type: 'officer', x: 0, z: 45.2, y: 0, yaw: 0, group: 'surf', weapon: 'dd44' }],
+      [{ type: 'guard', x: -2.6, z: 37.6, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: -1.4, z: 37.8, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: -0.2, z: 37.4, y: 0, yaw: 0, group: 'surf' }],
+      [{ type: 'guard', x: -2.0, z: 36.9, y: 0, yaw: 0, group: 'surf' }, { type: 'guard', x: -0.8, z: 38.4, y: 0, yaw: 0, group: 'surf' }, { type: 'officer', x: 0.4, z: 38.2, y: 0, yaw: 0, group: 'surf', weapon: 'dd44' }],
     ];
 
     // ---------- waypoints ----------
@@ -274,7 +276,9 @@ export default {
     g.hooks.onCameraDestroyed = (game) => { game.hud.toast('Camera disabled', 'item'); };
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 43.0, yaw: 0 };
-    w.introCam = { from: [12, 15, 54], to: [2, 4, 24], lookFrom: [0, 4, -10], look: [-4, 4.5, -16], dur: 3.6 };
+    // Insertion is behind the parked truck east of the road: the gate axis, the yard guards and
+    // the approach patrol have no line of sight to it.
+    w.spawnPoint = { x: 9.2, y: 0.05, z: 43.6, yaw: 0.1 };
+    w.introCam = { from: [12, 15, 54], to: [5, 4, 41], lookFrom: [0, 4, -10], look: [-4, 4.5, -16], dur: 3.6 };
   },
 };

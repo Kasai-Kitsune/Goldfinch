@@ -61,7 +61,9 @@ export default {
     w.sign('LIFT — SUBLEVEL 4', 0, 3.98, 46.56, 3.6, 0.5, 0, { bg: '#12331f', fg: '#b9f5c6', border: '#3f9b5e', emissive: true });
     w.box(0, 3.56, 46.58, 0.5, 0.34, 0.2, 'lamp', { solid: false, cast: false });
     crateStack(w, 4.6, 36.2, 0, [[0, 0, 0], [0, 0, 1.1]]);
-    w.crate(-4.6, 45.0, 0, { size: 1.0, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    w.crate(-4.1, 45.4, 0, { size: 1.0, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    // platform cover: a caldera boulder hides the insertion point from the bridge and the deck
+    rock(w, -3.2, 42.2, 0, 2.3, {});
     w.pickup('armor', 'armor', 3.6, 0.05, 43.6, { amount: 50 });
     w.pickup('medkit', 'medkit', -3.8, 0.05, 37.6, { amount: 30 });
     w.pickup('ammo', '9mm', 4.0, 0.05, 39.4, { amount: 21 });
@@ -217,7 +219,7 @@ export default {
     // ---------- enemies ----------
     const E = (type, x, z, opts = {}) => g.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'cradle', ...opts });
     E('guard', 2.4, 36.6, { patrol: [[2.6, 36.8], [-2.4, 36.4], [3.2, 41.6]] });
-    E('guard', -2.6, 43.2, { yaw: Math.PI, stationary: true });
+    E('guard', 0.8, 30.6, { patrol: [[0.8, 31.2], [-0.6, 23.2]] });
     E('guard', 0.8, 24.0, { patrol: [[0.9, 24.2], [0.6, 14.6]] });
     E('guard', -9.4, 5.6, { patrol: [[-9.6, 5.8], [-4.4, 6.2], [-4.6, 1.2]] });
     E('guard', 9.6, 4.6, { patrol: [[9.8, 4.8], [4.4, 3.6], [5.4, -2.6]] });
@@ -234,13 +236,13 @@ export default {
     }
     if (D >= 2) {
       E('shotgunner', 0, 12.8, { yaw: Math.PI, stationary: true, weapon: 'shotgun' });
-      E('sniper', 5.2, 45.0, { yaw: Math.PI, stationary: true, sightRange: 40, name: 'Platform marksman' });
+      E('sniper', 5.2, 45.0, { yaw: 0, stationary: true, sightRange: 40, name: 'Platform marksman' });
       E('officer', 13.6, -19.4, { patrol: [[13.4, -19.4], [8.4, -17.8]], weapon: 'dd44' });
       E('heavy', 12.6, 2.2, { patrol: [[12.4, 2.4], [7.2, 3.4]], weapon: 'zmg', hp: 210, name: 'Deck heavy' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.6, z: 45.6, y: 0, yaw: 0, group: 'cradle' }, { type: 'guard', x: 1.6, z: 45.6, y: 0, yaw: 0, group: 'cradle' }, { type: 'guard', x: 0, z: 44.8, y: 0, yaw: 0, group: 'cradle' }],
-      [{ type: 'guard', x: -1.6, z: 45.6, y: 0, yaw: 0, group: 'cradle' }, { type: 'officer', x: 0.6, z: 45.6, y: 0, yaw: 0, group: 'cradle', weapon: 'dd44' }, { type: 'heavy', x: -0.6, z: 44.6, y: 0, yaw: 0, group: 'cradle', weapon: 'zmg' }],
+      [{ type: 'guard', x: 5.6, z: 38.8, y: 0, yaw: -2.2, group: 'cradle' }, { type: 'guard', x: 6.6, z: 39.6, y: 0, yaw: -2.2, group: 'cradle' }, { type: 'guard', x: 4.8, z: 39.6, y: 0, yaw: -2.2, group: 'cradle' }],
+      [{ type: 'guard', x: 6.4, z: 38.6, y: 0, yaw: -2.2, group: 'cradle' }, { type: 'officer', x: 5.4, z: 39.8, y: 0, yaw: -2.2, group: 'cradle', weapon: 'dd44' }, { type: 'heavy', x: 5.8, z: 40.4, y: 0, yaw: -2.2, group: 'cradle', weapon: 'zmg' }],
     ];
 
     // ---------- hooks ----------
@@ -277,7 +279,8 @@ export default {
     });
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 44.2, yaw: 0 };
-    w.introCam = { from: [17, 9.5, 47], to: [3.2, 3.4, 38.4], lookFrom: [0, 4.2, -4], look: [0, 3.6, -8], dur: 3.6 };
+    // Insertion is the south-west corner of the arrival platform behind the boulder.
+    w.spawnPoint = { x: -5.3, y: 0.05, z: 44.8, yaw: 0.45 };
+    w.introCam = { from: [17, 9.5, 47], to: [-2.5, 3.4, 41.5], lookFrom: [0, 4.2, -4], look: [0, 3.6, -8], dur: 3.6 };
   },
 };

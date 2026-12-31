@@ -14,6 +14,6 @@ run() { # name width height
     echo "FAIL $name: $(grep -m1 'FLOW ERROR' "$out" | cut -c1-200)" >> tools/out/regress.log
   fi
 }
-for f in dam-func facility runway surface bunker freighter jungle control cradle cradle-fail diffs ai uiscreens fixes glyphs spatial caches responsive hold-shot progress selcheck screens800 hintcheck walkcheck music; do run $f; done
+for f in dam-func facility runway surface bunker freighter jungle control cradle cradle-fail diffs ai uiscreens fixes glyphs spatial caches responsive hold-shot progress selcheck screens800 hintcheck walkcheck music spawncheck; do run $f; done
 run campaign 1280 720
 echo DONE >> tools/out/regress.log

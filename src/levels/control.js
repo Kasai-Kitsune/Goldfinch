@@ -46,6 +46,8 @@ export default {
     w.lamp(0, 3.38, 47.2, { color: 0xffd8a8, intensity: 12, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0, flicker: true });
     w.lamp(0, 3.38, 43.0, { color: 0xd8e6ff, intensity: 12, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0 });
     w.ext(-1.8, 41.2, 1.8, 41.5, 0, 0.03, 'hazard', { solid: false, cast: false });
+    // supply stack in the entry corridor hides the insertion point from the gallery and the hub
+    crateStack(w, -0.8, 47.6, 0, [[0, 0, 0], [0, 1.1, 0]]);
     w.crate(1.4, 48.6, 0, { size: 0.9, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     w.pickup('ammo', '9mm', -1.4, 0.05, 44.2, { amount: 21 });
     w.door({ id: 'ctl-hub', x: 0, z: 40, y: 0, w: 3.0, h: 3.0, axis: 'x', mat: 'metalDark', name: 'Reactor gallery door', double: true, window: true });
@@ -265,7 +267,7 @@ export default {
 
     // ---------- enemies ----------
     const E = (type, x, z, opts = {}) => g.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'ctl', ...opts });
-    E('guard', 0.8, 44.6, { yaw: Math.PI, stationary: true });
+    E('guard', 3.2, 31.8, { patrol: [[3.2, 32.2], [3.0, 36.6]] });
     E('guard', 4.2, 35.6, { patrol: [[4.4, 35.8], [-5.6, 36.6], [-3.2, 31.2]] });
     E('guard', -8.4, 30.4, { patrol: [[-8.6, 30.6], [-3.6, 31.4], [-1.2, 36.2]] });
     E('guard', 0.2, 21.6, { patrol: [[0.2, 21.6], [0.2, 14.6]] });
@@ -297,8 +299,8 @@ export default {
       E('sniper', -20.4, 22.6, { yaw: 0.5, stationary: true, sightRange: 30, name: 'Gallery marksman' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.0, z: 49.4, y: 0, yaw: 0, group: 'ctl' }, { type: 'guard', x: 1.0, z: 49.4, y: 0, yaw: 0, group: 'ctl' }, { type: 'guard', x: 0, z: 48.6, y: 0, yaw: 0, group: 'ctl' }],
-      [{ type: 'guard', x: -1.0, z: 49.4, y: 0, yaw: 0, group: 'ctl' }, { type: 'officer', x: 0.6, z: 49.4, y: 0, yaw: 0, group: 'ctl', weapon: 'dd44' }, { type: 'heavy', x: -0.6, z: 48.4, y: 0, yaw: 0, group: 'ctl', weapon: 'zmg' }],
+      [{ type: 'guard', x: -1.0, z: 41.2, y: 0, yaw: Math.PI, group: 'ctl' }, { type: 'guard', x: 1.0, z: 41.2, y: 0, yaw: Math.PI, group: 'ctl' }, { type: 'guard', x: 0, z: 40.9, y: 0, yaw: Math.PI, group: 'ctl' }],
+      [{ type: 'guard', x: -1.1, z: 41.0, y: 0, yaw: Math.PI, group: 'ctl' }, { type: 'officer', x: 0.6, z: 41.4, y: 0, yaw: Math.PI, group: 'ctl', weapon: 'dd44' }, { type: 'heavy', x: -0.4, z: 41.3, y: 0, yaw: Math.PI, group: 'ctl', weapon: 'zmg' }],
     ];
 
     // ---------- hooks: Barros drops the launch key ----------
@@ -337,7 +339,8 @@ export default {
     g.hooks.onCameraDestroyed = (game) => { game.hud.toast('Camera disabled', 'item'); };
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 48.2, yaw: 0 };
-    w.introCam = { from: [0, 2.6, 50.0], to: [0, 2.05, 46.4], lookFrom: [0, 2.0, 40], look: [0, 2.0, 34], dur: 2.8 };
+    // Insertion is the south-west corner of the entry corridor behind the crate stack.
+    w.spawnPoint = { x: -0.9, y: 0.05, z: 49.2, yaw: -0.42 };
+    w.introCam = { from: [0, 2.6, 50.0], to: [0.45, 2.05, 48.6], lookFrom: [0, 2.0, 40], look: [0, 2.0, 34], dur: 2.8 };
   },
 };

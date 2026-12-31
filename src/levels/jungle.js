@@ -42,7 +42,9 @@ export default {
     w.ext(-12.0, 60.5, -8.4, 71.0, -0.05, 0.09, 'woodDark', { solid: false, cast: false });
     w.box(-10.2, 0.3, 69.4, 3.0, 1.0, 6.2, 'metalDark', { solid: false }); w.box(-10.2, 0.86, 69.4, 2.6, 0.1, 5.6, 'navy', { solid: false }); w.box(-10.2, 1.1, 71.4, 1.7, 1.0, 1.5, 'panel', { solid: false }); w.box(-10.2, 2.1, 72.1, 0.1, 1.0, 0.1, 'metalDark', { solid: false }); w.box(-10.2, 1.8, 71.9, 0.8, 0.5, 0.2, 'redMetal', { solid: false });
     crateStack(w, -10.4, 62.6, 0.09, [[0, 0, 0], [0, 0, 1.1]]);
-    w.crate(3.2, 66.6, -0.05, { size: 0.95, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    w.crate(4.6, 65.6, -0.05, { size: 0.95, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    // landing cover: a boulder on the beach hides the insertion point from the trail
+    rock(w, 1.4, 64.2, 0, 2.3, {});
     w.box(3.8, 0, 62.42, 0.14, 2.3, 0.14, 'woodDark', { solid: false });
     w.sign('ISLA CENIZA', 3.8, 1.95, 62.5, 2.4, 0.5, 0, { bg: '#3b2c1a', fg: '#f1e3c2', border: '#1e150c', size: 56 });
     w.pickup('medkit', 'medkit', -5.6, 0.05, 64.4, { amount: 30 });
@@ -117,8 +119,8 @@ export default {
       });
       return st;
     };
-    makeDrone('drone-a', 2.6, 43.2, 0);
-    w.box(2.6, 0, 43.2, 0.7, 0.12, 0.7, 'metal', { solid: false, cast: false });
+    makeDrone('drone-a', 2.4, 39.2, 0);
+    w.box(2.4, 0, 39.2, 0.7, 0.12, 0.7, 'metal', { solid: false, cast: false });
 
     // ---------- outpost (x -20..20, z 4..30) ----------
     w.ext(-20.4, 4, -20, 30, 0, 4.4, 'stone'); w.ext(20, 4, 20.4, 30, 0, 4.4, 'stone');
@@ -261,12 +263,12 @@ export default {
       E('guard', -11.2, -6.4, { patrol: [[-11.2, -6.4], [-9.0, -1.8], [-10.6, 3.2]], dropGun: 'kf7' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -4.6, z: 64.4, y: -0.05, yaw: 0, group: 'jungle' }, { type: 'guard', x: 4.6, z: 64.6, y: -0.05, yaw: 0, group: 'jungle' }, { type: 'guard', x: 0, z: 63.8, y: -0.05, yaw: 0, group: 'jungle' }],
-      [{ type: 'guard', x: -4.6, z: 64.4, y: -0.05, yaw: 0, group: 'jungle' }, { type: 'officer', x: 0.8, z: 64.4, y: -0.05, yaw: 0, group: 'jungle', weapon: 'dd44' }, { type: 'heavy', x: -0.8, z: 63.4, y: -0.05, yaw: 0, group: 'jungle', weapon: 'zmg' }],
+      [{ type: 'guard', x: 0.0, z: 57.0, y: 0, yaw: 0, group: 'jungle' }, { type: 'guard', x: 1.8, z: 56.6, y: 0, yaw: 0, group: 'jungle' }, { type: 'guard', x: -1.0, z: 57.4, y: 0, yaw: 0, group: 'jungle' }],
+      [{ type: 'guard', x: 0.8, z: 57.0, y: 0, yaw: 0, group: 'jungle' }, { type: 'officer', x: -0.4, z: 56.6, y: 0, yaw: 0, group: 'jungle', weapon: 'dd44' }, { type: 'heavy', x: 1.2, z: 57.5, y: 0, yaw: 0, group: 'jungle', weapon: 'zmg' }],
     ];
 
     // ---------- waypoints ----------
-    w.waypoint(2.6, 43.2, 'DRONE', () => g.obj('B')?.state === 'active' && drones[0].prop.alive, 'obj', 'drone-a');
+    w.waypoint(2.4, 39.2, 'DRONE', () => g.obj('B')?.state === 'active' && drones[0].prop.alive, 'obj', 'drone-a');
     w.waypoint(0.6, 7.6, 'DRONE', () => g.obj('B')?.state === 'active' && drones[1].prop.alive, 'obj', 'drone-b');
     w.waypoint(1.2, -31.0, 'DRONE', () => g.obj('B')?.state === 'active' && drones[2].prop.alive, 'obj', 'drone-c');
     w.waypoint(-8.7, -22.0, 'SCHEDULE', () => g.obj('C')?.state === 'active' && !photoT.done, 'obj', 'photo');
@@ -274,7 +276,9 @@ export default {
     w.waypoint(0, -43.2, 'TEMPLE', () => g.obj('D')?.state === 'active' && !g.allOtherDone('D'), 'info', 'temple-wait');
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0, z: 67.4, yaw: 0 };
+    // Insertion is the south-east beach behind the boulder; the trail drone (27 m reach) and the
+    // trail guards have no line of sight to it.
+    w.spawnPoint = { x: 2.2, y: 0, z: 67.4, yaw: -0.4 };
     w.introCam = { from: [-7, 11.5, 86], to: [-1.5, 3.4, 70.5], lookFrom: [0, 2.4, 44], look: [0, 2.4, 22], dur: 3.4 };
   },
 };
