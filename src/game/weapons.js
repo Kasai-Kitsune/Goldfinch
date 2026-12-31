@@ -711,6 +711,64 @@ export function buildPickupModel(id) {
   return holder;
 }
 
+// World-space weapon for characters and NPCs (no hands). Built from the same builders as the
+// first-person models, turned to point along +Z (the character prop convention), scaled to a
+// believable real-world length and placed so the grip sits at the origin. Cached per weapon.
+const PROP_LEN = { pistol: 0.30, pistolBig: 0.33, revolver: 0.36, rifle: 0.88, d5k: 0.86, smg: 0.58, sniper: 1.18, shotgun: 0.98, p90: 0.66 };
+const propCache = new Map();
+export function buildPropModel(id) {
+  const key = 'prop:' + id;
+  const tpl = propCache.get(key);
+  if (tpl) return tpl.clone(true);
+  const def = WEAPONS[id] || WEAPONS.pp7;
+  const g = new THREE.Group();
+  const builder = BUILDERS[def.vm] || BUILDERS.pistol;
+  builder(g, id, false);
+  g.rotation.y = Math.PI; // builders aim the muzzle at -Z; props aim at +Z
+  const inner = new THREE.Group(); inner.add(g);
+  inner.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(inner); const c = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3());
+  const len = Math.max(0.2, size.z);
+  const s = (PROP_LEN[def.vm] || 0.8) / len;
+  inner.scale.setScalar(s);
+  // grip about a third of the way from the butt at the origin, body centred just above the hand
+  inner.position.set(-c.x * s, -c.y * s + 0.02, -(box.min.z + len * 0.34) * s);
+  const holder = new THREE.Group(); holder.add(inner);
+  holder.updateMatrixWorld(true);
+  // The builders make each part its own mesh (~40 draw calls). A prop is static, so bake all parts
+  // that share the same material look into one merged mesh per material (a handful of draw calls).
+  const buckets = new Map();
+  inner.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    const mk = [m.color.getHex(), m.roughness, m.metalness, m.emissive ? m.emissive.getHex() : 0, m.emissiveIntensity || 0, m.transparent ? 1 : 0, m.opacity].join(':');
+    let b = buckets.get(mk); if (!b) { b = { mat: m, pos: [], nor: [] }; buckets.set(mk, b); }
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    const pa = geo.attributes.position.array, na = geo.attributes.normal.array;
+    const e = o.matrixWorld.elements; const nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld).elements;
+    for (let i = 0; i < pa.length; i += 3) {
+      const x = pa[i], y = pa[i + 1], z = pa[i + 2];
+      b.pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+      const nx = na[i], ny = na[i + 1], nz = na[i + 2];
+      const ox = nm[0] * nx + nm[3] * ny + nm[6] * nz, oy = nm[1] * nx + nm[4] * ny + nm[7] * nz, oz = nm[2] * nx + nm[5] * ny + nm[8] * nz;
+      const l = Math.hypot(ox, oy, oz) || 1;
+      b.nor.push(ox / l, oy / l, oz / l);
+    }
+  });
+  const merged = new THREE.Group();
+  for (const b of buckets.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3));
+    const mesh = new THREE.Mesh(geo, b.mat); mesh.castShadow = true; merged.add(mesh);
+  }
+  holder.remove(inner); holder.add(merged);
+  const t = holder.clone(true);
+  propCache.set(key, t);
+  return holder;
+}
+
 export const POSE = {
   pistol:    { hip: [0.23, -0.215, -0.46], ads: [0.0, -0.155, -0.36] },
   pistolBig: { hip: [0.24, -0.215, -0.48], ads: [0.0, -0.155, -0.38] },

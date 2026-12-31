@@ -54,6 +54,7 @@ const BONE_SEG = {
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4();
+const WM = Array.from({ length: 32 }, () => new THREE.Matrix4()); // per-bone world frames (one rig = 25 bones)
 const ONE = new THREE.Vector3(1, 1, 1);
 
 export class Ragdoll {
@@ -146,7 +147,7 @@ export class Ragdoll {
   }
 
   // Push particles out of nearby world boxes. When applyFriction is set (once per substep, on the
-  // first collision pass), any particle touching a surface — or within SKIN of it — loses its normal
+  // final collision pass so it sees the fully solved positions), any particle touching a surface — or within SKIN of it — loses its normal
   // velocity (no bounce) and keeps only a fraction of its tangential velocity, so a corpse sliding
   // on the ground comes to rest instead of gliding on forever.
   _collide(applyFriction) {
@@ -250,18 +251,18 @@ export class Ragdoll {
 
   writeBack() {
     const p = this.p, frames = this.frames, bones = this.char.bones;
-    const worldM = [];
+    const worldM = this._worldM || (this._worldM = []);
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i]; const bn = bones[i];
-      if (!f) { worldM.push(null); continue; }
+      if (!f) { worldM[i] = null; continue; }
       const a = f.a * 3, c = f.c * 3;
       V1.set(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]);
       if (V1.lengthSq() < 1e-10) V1.copy(f.dir0); else V1.normalize();
       Q1.setFromUnitVectors(f.dir0, V1);
       V2.copy(f.off).applyQuaternion(Q1);
       V3.set(p[a] + V2.x, p[a + 1] + V2.y, p[a + 2] + V2.z);
-      const W = new THREE.Matrix4().compose(V3, Q1, ONE);
-      worldM.push(W);
+      const W = WM[i].compose(V3, Q1, ONE);
+      worldM[i] = W;
       // local = inv(parentWorld) * W ; parent root = mesh world
       const parentW = f.parent >= 0 && worldM[f.parent] ? M2.copy(worldM[f.parent]) : M2.copy(this.mesh.matrixWorld);
       M3.copy(parentW).invert().multiply(W);

@@ -8,34 +8,19 @@
 import * as THREE from 'three';
 import { CHAR_MATERIALS, getCharAsset, loadChar, variantFor } from './chars.js';
 import { Ragdoll } from './ragdoll.js';
+import { buildPropModel } from './weapons.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-const gunMetal = new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.42, metalness: 0.65 });
-const gunWood = new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: 0.7, metalness: 0.08 });
-const gunDark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55, metalness: 0.35 });
-
-function buildWeaponProp(wg, kind) {
+// Enemy / NPC weapon prop: the same chamfered models the player sees, from weapons.js.
+function buildWeaponProp(wg, kind, gunId) {
   const off = new THREE.Group();
   off.position.set(0, 0.035, -0.045); // so the grip sits at the group origin
   wg.add(off);
-  const add = (geo, mat, x, y, z, rx = 0) => {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; off.add(m); return m;
-  };
-  if (kind === 'sniper') {
-    add(new THREE.BoxGeometry(0.05, 0.07, 0.95), gunMetal, 0, 0.02, 0.25);
-    add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), gunMetal, 0, 0.085, 0.2, Math.PI / 2);
-    add(new THREE.BoxGeometry(0.05, 0.1, 0.26), gunWood, 0, -0.02, -0.26);
-  } else if (kind === 'pistol') {
-    add(new THREE.BoxGeometry(0.04, 0.07, 0.22), gunMetal, 0, 0.035, 0.08);
-    add(new THREE.BoxGeometry(0.035, 0.11, 0.055), gunDark, 0, -0.045, 0.0, -0.25);
-  } else {
-    add(new THREE.BoxGeometry(0.055, 0.09, 0.62), gunMetal, 0, 0.02, 0.2);
-    add(new THREE.BoxGeometry(0.045, 0.17, 0.07), gunDark, 0, -0.09, 0.14, 0.3);
-    add(new THREE.BoxGeometry(0.05, 0.08, 0.22), gunWood, 0, 0, -0.18);
-  }
+  const id = gunId || (kind === 'sniper' ? 'sniper' : kind === 'pistol' ? 'dd44' : kind === 'smg' ? 'zmg' : 'kf7');
+  off.add(buildPropModel(id));
 }
 
 // rig v2 bone order (see tools/gnm/rig25.py); every asset carries these 25 bones
@@ -95,11 +80,12 @@ export class Character {
 
     // ---- weapon prop (held in the right hand) ----
     this.weaponKind = opts.weaponKind ?? null;
+    this.gunId = opts.gunId ?? null;
     this.hasWeaponProp = kind !== 'scientist' && kind !== 'hostage' && kind !== 'voss' && kind !== 'player'
       && this.weaponKind !== null && this.weaponKind !== 'none';
     const wg = new THREE.Group(); this.weaponG = wg;
     wg.visible = this.hasWeaponProp;
-    if (this.hasWeaponProp) buildWeaponProp(wg, this.weaponKind);
+    if (this.hasWeaponProp) buildWeaponProp(wg, this.weaponKind, this.gunId);
 
     // ---- skeleton / mesh ----
     this.bones = []; this.b = {}; this.mesh = null; this.asset = null;
@@ -260,7 +246,7 @@ export class Character {
         pitch = mix(0.42, -0.16, smooth(0, 0.85, u));
         toeBend = -Math.max(0, pitch) * 0.5;
       }
-      const ankle = TK1.set(sign * this.stanceX, this.ankleH + lift * mv + 0.05 * cower, (z + 0.01) * mv + 0.04 * cower);
+      const ankle = TK1.set(sign * this.stanceX, this.ankleH + lift * mv, (z + 0.01) * mv);
       const hip = fp['thigh' + S1];
       const knee = solveTwoBone(hip, ankle, this.legL1, this.legL2, TK4.set(sign * 0.10, 0, 1).normalize(), KNEE[isL ? 0 : 1]);
       TV3.copy(knee).sub(hip).normalize();

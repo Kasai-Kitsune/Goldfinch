@@ -19,7 +19,7 @@ export class Input {
     this.touchPlaying = false;   // the player currently has control (set by the game loop)
     this.touchMove = { x: 0, y: 0 }; // analog stick: x = strafe (+right), y = forward
     this.touchSprint = false;
-    this.touchLookScale = 1.55;  // touch drag pixels are scaled to roughly match mouse counts
+    this.touchLookScale = 2.4;   // touch drag pixels are scaled to roughly match mouse counts
     this.touchPref = null;       // ?touch=1 forces on, ?touch=0 forces off
     this._tBtn = new Set();
     this._touchBound = false;
@@ -104,6 +104,7 @@ export class Input {
     this._touchBound = true;
     // --- analog stick (bottom-left) ---
     const stick = document.getElementById('touch-stick'), knob = document.getElementById('touch-knob');
+    let grabStick = null; // near-miss stick grab, used by the canvas pointerdown handler
     if (stick && knob) {
       const move = (e) => {
         const r = stick.getBoundingClientRect();
@@ -123,13 +124,23 @@ export class Input {
         this._stickId = null; this.touchMove.x = 0; this.touchMove.y = 0; this.touchSprint = false;
         knob.style.transform = ''; stick.classList.remove('active');
       };
-      stick.addEventListener('pointerdown', (e) => {
-        if (!this.touch || this._stickId !== null) return;
+      const down = (e) => {
         e.preventDefault(); e.stopPropagation();
         this._stickId = e.pointerId;
         try { stick.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         move(e);
+      };
+      stick.addEventListener('pointerdown', (e) => {
+        if (!this.touch || this._stickId !== null) return;
+        down(e);
       });
+      // the stick is small on a phone: a touch landing just outside its circle still grabs it
+      grabStick = (e) => {
+        if (this._stickId !== null) return false;
+        const r = stick.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) > r.width * 0.95) return false;
+        down(e); return true;
+      };
       stick.addEventListener('pointermove', (e) => { if (e.pointerId === this._stickId) move(e); });
       stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); stick.addEventListener('lostpointercapture', end);
       stick.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -158,6 +169,7 @@ export class Input {
     if (el) {
       el.addEventListener('pointerdown', (e) => {
         if (!this.touch || this._lookId !== null) return;
+        if (grabStick && grabStick(e)) return;
         this._lookId = e.pointerId; this._lookX = e.clientX; this._lookY = e.clientY;
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       });
