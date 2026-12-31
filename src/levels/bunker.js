@@ -8,10 +8,10 @@ export default {
   name: 'DEEP FREEZE', location: 'Severnaya Bunker · Sub-level 2 · Siberia', date: '8 November 1997 · 16:05',
   music: 'bunker', surface: 'metal',
   briefM: `Below the snow, Severnaya is a warren of Cold War concrete: an operations floor, staff quarters, a hardened server hall, and two research rooms at the back of the complex. MERIDIAN's technicians are still working.<br><br>Their guidance core is down here — the machine that turns GOLDFINCH's telemetry into a firing solution. Before you break it, find Nadia Kuznetsova. She wrote half of the GOLDFINCH software and MERIDIAN is holding her in the back rooms. M needs her alive and out.`,
-  briefQ: `PP7 and a D5K Deutsche. The Level 2 door at the far end of the operations hall is keycard-locked — the card is in the staff quarters off the east wall. The armory, opposite, uses a door decoder; there is an RC-P90 on its rack if you can open it.<br><br>On Secret Agent clearance, shoot out the guidance core in the lab behind the left-hand door. It is volatile. On 00 Agent, the archive terminal in the server hall needs the covert modem. The emergency lift behind the guidance lab is your way out.`,
+  briefQ: `FN 57 and an Adler K4. The Level 2 door at the far end of the operations hall is keycard-locked — the card is in the staff quarters off the east wall. The armory, opposite, uses a door decoder; there is an Velox PDW on its rack if you can open it.<br><br>On Secret Agent clearance, shoot out the guidance core in the lab behind the left-hand door. It is volatile. On 00 Agent, the archive terminal in the server hall needs the covert modem. The emergency lift behind the guidance lab is your way out.`,
   tips: [
     'The Level 2 keycard is on the table in the staff quarters, east side of the operations hall.',
-    'The armory (west side, decoder lock) holds an RC-P90, mines and grenades.',
+    'The armory (west side, decoder lock) holds an Velox PDW, mines and grenades.',
     'Nadia is in the holding block off the north-east corner of the server hall. Free her, do not hit her.',
     'The guidance core is in the lab beyond the left-hand door at the back of the server hall. Stand back when it goes.',
     'The emergency lift is in the north-west corner of the guidance lab. It opens when your objectives are done.'
@@ -89,7 +89,7 @@ export default {
     for (const bz of [18.6, 21.0, 23.4]) { w.box(18.6, 0, bz, 1.1, 0.5, 2.0, 'metalDark'); w.box(18.6, 0.5, bz, 1.0, 0.14, 1.9, 'olive', { solid: false }); }
     w.box(15.4, 0, 20.6, 2.2, 0.82, 1.0, 'woodDark');
     w.box(15.4, 0.82, 20.6, 0.6, 0.3, 0.5, 'metalDark', { solid: false });
-    w.pickup('key', 'bunkcard', 15.4, 0.86, 20.6, { label: 'Level 2 keycard', color: 0x5fd0ff });
+    w.pickup('key', 'bunkcard', 16.1, 0.86, 20.5, { label: 'Level 2 keycard', color: 0x5fd0ff }); // on the desk beside the radio set
     w.box(14.4, 0.5, 24.6, 0.6, 0.5, 0.6, 'crate');
     crateStack(w, 13.4, 25.6, 0, [[0, 0, 0], [0, 0, 1.1]]);
     w.pickup('armor', 'armor', 17.8, 0.05, 25.6, { amount: 50 });
@@ -282,7 +282,7 @@ export default {
     ];
 
     // ---------- waypoints ----------
-    w.waypoint(15.4, 20.6, 'KEYCARD', () => doorH2.locked && !g.player.keys.bunkcard, 'info', 'keycard');
+    w.waypoint(16.1, 20.5, 'KEYCARD', () => doorH2.locked && !g.player.keys.bunkcard, 'info', 'keycard');
     w.waypoint(-11.4, 25.0, 'ARMORY', () => armoryDoor.locked, 'info', 'armory');
     w.waypoint(0, 16.6, 'LEVEL 2', () => doorH2.locked && g.player.keys.bunkcard, 'info', 'h2');
     w.waypoint(11.6, -24.6, 'NADIA', () => g.obj('A')?.state === 'active' && nadia.alive && nadia.state === 'bound', 'obj', 'nadia');

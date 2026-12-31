@@ -1,6 +1,7 @@
 // Shared prefab builders and weather effects for level construction.
 import * as THREE from 'three';
 import { getMat, rng } from '../engine/textures.js';
+import { chamferBoxGeo } from '../game/world.js';
 
 export function pine(w, x, z, y = 0, h = 6.5, snowy = false) {
   const g = new THREE.Group(); g.position.set(x, y, z);
@@ -180,18 +181,22 @@ export function rainFX(w, { count = 1100, area = [60, 24, 60], center = [0, 0, 0
 export function truck(w, x, z, y = 0, opts = {}) {
   const len = opts.len ?? 6.4, wid = opts.wid ?? 2.4, bodyMat = opts.mat || 'green';
   const g = new THREE.Group(); g.position.set(x, y, z); if (opts.ry) g.rotation.y = opts.ry; w.root.add(g);
-  const bx = (cx, cy, cz, sx, sy, sz, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), getMat(mat)); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  // chamfered panels: pressed steel body (soft), slab roof lips (crisp), glass (sharp)
+  const bx = (cx, cy, cz, sx, sy, sz, mat, ch = 0.04) => {
+    const m = new THREE.Mesh(chamferBoxGeo(sx, sy, sz, Math.min(ch, Math.min(sx, sy, sz) * 0.3), Math.max(sx, sy, sz)), getMat(mat));
+    m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+  };
   // cargo bed (rear half) and cab (front = +z)
-  bx(0, 1.85, -len * 0.16, wid, 2.2, len * 0.62, bodyMat);
-  bx(0, 2.98, -len * 0.16, wid + 0.06, 0.14, len * 0.62 + 0.06, 'olive');
-  bx(0, 1.45, len * 0.3, wid - 0.2, 1.6, len * 0.26, bodyMat);
-  bx(0, 2.3, len * 0.3, wid - 0.18, 0.12, len * 0.26, bodyMat);
-  bx(0, 1.95, len * 0.44, wid - 0.36, 0.62, 0.06, 'ice');
-  bx(0, 0.72, 0, wid - 0.4, 0.3, len * 0.9, 'metalDark');
+  bx(0, 1.85, -len * 0.16, wid, 2.2, len * 0.62, bodyMat, 0.06);
+  bx(0, 2.98, -len * 0.16, wid + 0.06, 0.14, len * 0.62 + 0.06, 'olive', 0.03);
+  bx(0, 1.45, len * 0.3, wid - 0.2, 1.6, len * 0.26, bodyMat, 0.07);
+  bx(0, 2.3, len * 0.3, wid - 0.18, 0.12, len * 0.26, bodyMat, 0.03);
+  bx(0, 1.95, len * 0.44, wid - 0.36, 0.62, 0.06, 'ice', 0.012);
+  bx(0, 0.72, 0, wid - 0.4, 0.3, len * 0.9, 'metalDark', 0.03);
   for (const zz of [-len * 0.34, -len * 0.06, len * 0.3]) for (const xx of [-wid / 2 + 0.08, wid / 2 - 0.08]) {
     const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 12), getMat('rubber')); wh.rotation.z = Math.PI / 2; wh.position.set(xx, 0.52, zz); wh.castShadow = true; g.add(wh);
   }
-  bx(wid - 0.4, 0.18, len * 0.46, wid - 0.5, 0.26, 0.1, 'yellow');
+  bx(wid - 0.4, 0.18, len * 0.46, wid - 0.5, 0.26, 0.1, 'yellow', 0.03);
   if (opts.solid !== false) {
     const alongZ = !opts.ry || Math.abs(Math.sin(opts.ry)) < 0.5;
     const sx = alongZ ? wid : len, sz = alongZ ? len : wid;
@@ -238,7 +243,7 @@ export function hostage(w, x, z, escape, opts = {}) {
 
 // red blinking beacon for atmosphere
 export function beacon(w, x, y, z, color = 0xff3b2a) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshBasicMaterial({ color }));
+  const m = new THREE.Mesh(chamferBoxGeo(0.22, 0.22, 0.22, 0.03, 0.22), new THREE.MeshBasicMaterial({ color }));
   m.position.set(x, y, z); w.root.add(m);
   const ph = Math.random() * 6; w.onUpdate((dt, t) => { m.visible = Math.sin(t * 2.6 + ph) > 0.15; });
   return m;

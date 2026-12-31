@@ -8,7 +8,7 @@ export default {
   name: 'LAUNCH CONTROL', location: 'Ceniza Sub-level 4 · GOLDFINCH Launch Centre', date: '14 March 2001 · 07:05',
   music: 'control', surface: 'metal',
   briefM: `Behind the temple wall, the Spanish built a magazine. MERIDIAN rebuilt it as a satellite control centre. GOLDFINCH is armed here — by a man named Colonel Barros, who commands the launch crew and carries the only launch key that isn't already in Voss's pocket.<br><br>The old reactor gallery is still live: a magma channel runs under the hub and the cooling pumps keep the launch systems from cooking themselves. The data vault is north of the hub. So is Barros, in the control room with the big board. Take his key, break what you can, and leave by the service tram.`,
-  briefQ: `PP7 and a D5K, with the door decoder and covert modem. From the entry corridor you come out onto the reactor gallery — stay on the bridge, the magma channel is not a rumour. The cooling hall is west, the data vault and control room are north, and the tram dock is off the north corridor.<br><br>On Secret Agent clearance, destroy both coolant pumps in the cooling hall — they are pressurised and will go up. On 00 Agent, the data vault mainframe also needs the covert modem. Colonel Barros is heavily armoured and carries an RC-P90: use cover, or something explosive. The service tram leaves only when the job is done.`,
+  briefQ: `FN 57 and an Adler K4, with the door decoder and covert modem. From the entry corridor you come out onto the reactor gallery — stay on the bridge, the magma channel is not a rumour. The cooling hall is west, the data vault and control room are north, and the tram dock is off the north corridor.<br><br>On Secret Agent clearance, destroy both coolant pumps in the cooling hall — they are pressurised and will go up. On 00 Agent, the data vault mainframe also needs the covert modem. Colonel Barros is heavily armoured and carries an Velox PDW: use cover, or something explosive. The service tram leaves only when the job is done.`,
   tips: [
     'Cross the magma channel on the central bridge. The cooling hall door is on the west side of the hub, north wall.',
     'Destroy both coolant pumps in the cooling hall (west of the hub). Keep clear of the blast.',
@@ -283,7 +283,7 @@ export default {
     E('officer', 15.2, -20.6, { yaw: Math.PI, stationary: true, weapon: 'dd44' });
     E('guard', 23.1, -22.4, { patrol: [[23.1, -21.4], [23.1, -29.6]] });
     E('guard', 11.4, -16.2, { patrol: [[11.6, -16.2], [19.2, -16.0]] });
-    const barros = g.spawnEnemy({ type: 'boss', x: 16.0, z: -16.4, y: 0, yaw: Math.PI, group: 'ctl', tag: 'barros', name: 'Col. Barros', bark: ['This is a restricted level, Wren!', 'You will not touch my reactor!', 'MERIDIAN pays better than the Crown.'], patrol: [[16.2, -16.6], [12.6, -16.0], [19.6, -17.2]] });
+    const barros = g.spawnEnemy({ type: 'boss', x: 16.0, z: -16.4, y: 0, yaw: Math.PI, group: 'ctl', tag: 'barros', name: 'Col. Barros', bark: ['This is a restricted level, Crow!', 'You will not touch my reactor!', 'MERIDIAN pays better than the Crown.'], patrol: [[16.2, -16.6], [12.6, -16.0], [19.6, -17.2]] });
     if (D >= 1) {
       E('heavy', -15.4, -18.4, { patrol: [[-15.6, -18.2], [-8.4, -14.4]], weapon: 'zmg', hp: 200, name: 'Cooling heavy' });
       E('officer', 4.6, -30.0, { yaw: 0, stationary: true, weapon: 'dd44' });
@@ -306,8 +306,21 @@ export default {
     g.hooks.onEnemyKilled = (game, e) => {
       if (e.tag === 'barros' && !keyDropped) {
         keyDropped = true;
-        const kx = e.pos.x, kz = e.pos.z;
-        w.pickup('key', 'launchkey', kx, 0.86, kz, { label: 'Launch key', color: 0xffd24a });
+        // The key falls where Barros does, on whatever floor he was standing on. If he died
+        // against a console or in a doorway, step it out to the nearest patch of clear floor
+        // so it can always be reached and picked up.
+        let kx = e.pos.x, kz = e.pos.z; const ky = e.pos.y + 0.86;
+        const blocked = (x, z) => !!w.aabbOverlap(x, e.pos.y + 0.1, z, 0.42, 1.7);
+        if (blocked(kx, kz)) {
+          let found = false;
+          for (let rr = 0.5; rr <= 3.5 && !found; rr += 0.5) {
+            for (let a = 0; a < 12 && !found; a++) {
+              const nx = e.pos.x + Math.cos(a * Math.PI / 6) * rr, nz = e.pos.z + Math.sin(a * Math.PI / 6) * rr;
+              if (!blocked(nx, nz)) { kx = nx; kz = nz; found = true; }
+            }
+          }
+        }
+        w.pickup('key', 'launchkey', kx, ky, kz, { label: 'Launch key', color: 0xffd24a });
         w.waypoint(kx, kz, 'KEY', () => game.obj('A')?.state === 'active' && !game.player.keys.launchkey, 'obj', 'key-wp');
         game.hud.toast('Barros is down — he dropped the launch key', 'item');
       }

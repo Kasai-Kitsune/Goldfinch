@@ -543,37 +543,10 @@ _GAME_TO_GNM_JOINT = [
 # Export
 # ----------------------------------------------------------------------------
 def export_character(path, name, V, C, W, F, FM, joints, height=None):
-    """Writes a GFCH binary. Triangles are sorted by material class (0 cloth, 1 gear, 2 metal)."""
-    V = np.asarray(V, dtype=np.float32); C = np.asarray(C, dtype=np.float32)
-    F = np.asarray(F, dtype=np.int64); FM = np.asarray(FM, dtype=np.int64)
-    # normals from the posed mesh
-    N = vertex_normals(V.astype(np.float64), F)
-    order = np.argsort(FM, kind='stable')
-    F = F[order]; FM = FM[order]
-    groups = []
-    start = 0
-    for mat in range(3):
-        cnt = int((FM == mat).sum())
-        if cnt:
-            groups.append({'mat': mat, 'start': start, 'count': cnt * 3})
-        start += cnt * 3
-    idx, wq = top4(W)
-    header = {
-        'name': name, 'height': float(height if height is not None else V[:, 1].max()),
-        'bones': [{'name': n, 'parent': p, 'pos': [round(float(x), 5) for x in joints[i]]} for i, (n, p) in enumerate(BONES)],
-        'groups': groups, 'v': int(len(V)), 't': int(len(F)),
-    }
-    import json
-    jb = json.dumps(header, separators=(',', ':')).encode('utf8')
-    idx16 = F.astype(np.uint16) if len(V) < 65535 else F.astype(np.uint32)
-    with open(path, 'wb') as f:
-        f.write(b'GFCH')
-        f.write(struct.pack('<I', len(jb)))
-        f.write(jb)
-        f.write(V.astype('<f4').tobytes())
-        f.write(np.clip(np.round(N * 127), -127, 127).astype(np.int8).tobytes())
-        f.write(np.clip(np.round(C), 0, 255).astype(np.uint8).tobytes())
-        f.write(idx.tobytes())
-        f.write(wq.tobytes())
-        f.write(idx16.astype('<u2' if len(V) < 65535 else '<u4').tobytes())
-    return header
+    """Writes a GFCH binary on rig v2 (25 bones, see rig25.py). Authoring still uses the
+    20-bone skeleton and gear code above; this remaps weights and joints to the 25-bone rig
+    (fingers and toes split by position) and sorts triangles by material class
+    (0 cloth, 1 gear, 2 metal)."""
+    import rig25
+    W25, J25 = rig25.weights_v2_from_v1(W, [n for n, _ in BONES], joints, V)
+    return rig25.export_gfch(path, name, V, C, W25, F, FM, J25, height=height, nmat=3)

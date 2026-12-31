@@ -23,7 +23,7 @@ export default async ({ goto, sleep, shot, page, ev }) => {
     await ev(() => window.__game.ui.showOptions('menu')); await sleep(250); o.options = await scr('#screen-options', ['#opt-back']); if (w !== 1280) await shot(`s800-options-${w}`);
     await ev(() => { const g = window.__game; g.ui.showDebrief({ levelId: 'cradle', diff: 2, time: 240, shots: 40, hits: 24, kills: 18, headshots: 4, damageTaken: 80, objectives: g.levels.cradle.objectives.map((q) => ({ id: q.id, text: q.text, state: 'done' })), newBest: true }); }); await sleep(250);
     o.debrief = await scr('#screen-debrief', ['#deb-select', '#deb-select2']); if (w !== 1280) await shot(`s800-debrief-${w}`);
-    await ev(() => { const g = window.__game; g.ui.showFailed({ reason: 'AGENT DOWN', detail: 'Agent Wren was killed in action. The operation is compromised.', levelId: 'facility', diff: 1, objectives: g.levels.facility.objectives.map((q) => ({ id: q.id, text: q.text, state: q.id === 'A' ? 'done' : 'active' })) }); }); await sleep(250);
+    await ev(() => { const g = window.__game; g.ui.showFailed({ reason: 'AGENT DOWN', detail: 'Agent Crow was killed in action. The operation is compromised.', levelId: 'facility', diff: 1, objectives: g.levels.facility.objectives.map((q) => ({ id: q.id, text: q.text, state: q.id === 'A' ? 'done' : 'active' })) }); }); await sleep(250);
     o.failed = await scr('#screen-failed', ['#fail-retry', '#fail-select']); if (w !== 1280) await shot(`s800-failed-${w}`);
     await ev(() => { const g = window.__game; g.debugStart('bunker', 2); g.testNoAI = true; for (let i = 0; i < 4; i++) g.frame(0.05); g.openWatch(); }); await sleep(300);
     o.watch = {};

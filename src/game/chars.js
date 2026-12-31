@@ -1,5 +1,6 @@
-// GNM-generated character assets ("GFCH" binaries, built by tools/gnm/build_characters.py).
-// Loads shared geometry + skeletons and selects a variant per enemy kind / name / tag.
+// GNM-generated character assets ("GFCH" binaries on rig v2: 25 bones, built by tools/gnm/
+// build_characters.py, upgrade_rig.py and build_crow.py). Loads shared geometry + skeletons
+// and selects a variant per enemy kind / name / tag.
 import * as THREE from 'three';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
@@ -8,11 +9,12 @@ const pending = new Map();  // id -> Promise
 let manifest = null;
 let preloadP = null;
 
-// three material classes used by the character builder: 0 cloth, 1 gear, 2 metal
+// material classes used by the character builder: 0 cloth, 1 gear, 2 metal, 3 skin
 export const CHAR_MATERIALS = [
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 }),
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.18 }),
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.72 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.0 }),
 ];
 
 function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -80,7 +82,7 @@ export async function preloadCharacters() {
       manifest = await res.json();
       const ids = [];
       for (const [kind, list] of Object.entries(manifest.variants || {})) {
-        if (kind === 'player') continue; // Wren is loaded on demand by the Q-Watch avatar
+        if (kind === 'player') continue; // Crow is loaded on demand by the Q-Watch avatar
         for (const v of list) ids.push(v.id);
       }
       const results = await Promise.all(ids.map((id) => loadChar(id).then(() => true).catch((e) => { console.warn('[chars] failed to load', id, e); return false; })));

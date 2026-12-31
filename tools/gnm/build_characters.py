@@ -448,8 +448,6 @@ CATALOG = {
                         gear=gear_barros, scale=1.045),
     'boss_kane': dict(kind='boss', target=T(h=1.3, sh=-0.2, waist=-1.0, hip=-0.2, torso=-0.4, vol=-0.7), paint=(0x1c1e23, 0x14161a, 0x0c0c0e, 0x111214, 0x2a2a2c),
                       gear=gear_kane, scale=1.04),
-    'wren': dict(kind='player', target=T(), paint=(0x22282f, 0x1b2026, 0x101113, 0x161514, 0x12161a),
-                 gear=gear_wren, source='gnm_body_me.glb', tris=3000),
 }
 
 
@@ -489,6 +487,11 @@ def build_all(names=None, preview=False, verbose=True):
         if verbose:
             print(f'{name:16s} picked={body.pick:3d} h={hdr["height"]:.3f} v={hdr["v"]} t={hdr["t"]} groups={len(hdr["groups"])} {time.time()-t0:.1f}s')
     if not names:
+        # the player body (Crow) is built from the rigged mesh by build_crow.py
+        crow = os.path.join(OUT_DIR, 'crow.bin')
+        if os.path.exists(crow):
+            hb = open(crow, 'rb').read(); hl = struct.unpack('<I', hb[4:8])[0]; ch = json.loads(hb[8:8 + hl])
+            manifest['variants']['player'] = [{'id': 'crow', 'file': 'crow.bin', 'height': round(ch['height'], 3), 'scale': 1.0, 'tris': ch['t']}]
         with open(os.path.join(OUT_DIR, 'manifest.json'), 'w') as f:
             json.dump(manifest, f, indent=1)
     if preview:

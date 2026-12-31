@@ -1,10 +1,10 @@
-// Q-Watch avatar: 3D bust of Wren (built from the uploaded gnm_body_me.glb mesh) in the watch screen.
+// Q-Watch avatar: 3D bust of Crow (rig v2 GFCH built from the rigged mesh tools/gnm/gnm_body_me_rigged.glb) in the watch screen.
 import * as THREE from 'three';
 import { Character } from './character.js';
 import { loadChar } from './chars.js';
 
 export class WatchAvatar {
-  constructor(canvas, id = 'wren') {
+  constructor(canvas, id = 'crow') {
     this.canvas = canvas; this.id = id; this.alive = true; this.t = 0; this.last = 0;
     this.renderer = null; this.scene = null; this.cam = null; this.char = null;
     this._loop = this._loop.bind(this);
@@ -12,7 +12,7 @@ export class WatchAvatar {
   }
 
   async _init() {
-    try { await loadChar(this.id); } catch (e) { console.warn('[avatar] Wren mesh failed to load', e); return; }
+    try { await loadChar(this.id); } catch (e) { console.warn('[avatar] Crow mesh failed to load', e); return; }
     if (!this.alive || !this.canvas) return;
     const r = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true });
     r.setPixelRatio(1);

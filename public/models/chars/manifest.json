@@ -169,11 +169,11 @@
   ],
   "player": [
    {
-    "id": "wren",
-    "file": "wren.bin",
-    "height": 1.648,
+    "id": "crow",
+    "file": "crow.bin",
+    "height": 1.625,
     "scale": 1.0,
-    "tris": 11124
+    "tris": 11000
    }
   ]
  }

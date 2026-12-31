@@ -8,7 +8,7 @@ export default {
   name: 'COLD STORAGE', location: 'Byeloye Chemical Plant No. 7 · Arkhangelsk, USSR', date: '12 March 1986 · 06:15',
   music: 'facility', surface: 'metal',
   briefM: `The dam gave us a door. Beneath it, Plant No. 7 refines a nerve agent the Kremlin calls <em>Sneg</em> — snow. Two pressurised agent tanks sit in the main laboratory and a night shift is still on the floor.<br><br>Go in through the north service yard and work down: entry corridor, reception hall, then the laboratory. Zero the agent stocks before anyone knows the plant has visitors. Dr. Volkov, the chief chemist, is being held in a cell off the lab. Whitehall wants him alive and talking if you can manage it.`,
-  briefQ: `The silenced PP7 for the yard. The security office off the reception hall uses an electronic lock — the door decoder in your kit will open it, and the lab keycard is inside. On 00 Agent clearance, the control room computer behind the lab window must receive the covert modem before you leave, so Q Branch can pull the production ledgers.<br><br>The agent tanks are pressurised. One good burst each, from a distance. Do not stand next to them when they go.`,
+  briefQ: `The silenced FN 57 for the yard. The security office off the reception hall uses an electronic lock — the door decoder in your kit will open it, and the lab keycard is inside. On 00 Agent clearance, the control room computer behind the lab window must receive the covert modem before you leave, so Q Branch can pull the production ledgers.<br><br>The agent tanks are pressurised. One good burst each, from a distance. Do not stand next to them when they go.`,
   tips: [
     'Security office: face the lock with the door decoder selected and fire, or press [F] beside it with the decoder in your kit.',
     'The lab keycard is on a rack inside the security office.',
@@ -136,8 +136,8 @@ export default {
     computer(w, -18.2, 17.4, 0, Math.PI / 2, { w: 1.3, h: 1.8 });
     w.box(-15.6, 0, 19.8, 2.2, 0.8, 0.9, 'metalDark');
     w.lamp(-15.6, 3.92, 17.6, { color: 0xcfe2ff, intensity: 11, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.28, lightY: 3.55 });
-    w.pickup('key', 'labcard', -16.4, 0.86, 19.8, { label: 'Lab keycard', color: 0x5fd0ff });
-    w.box(-16.4, 0.8, 19.8, 0.7, 0.12, 0.5, 'metalDark', { solid: false });
+    w.box(-16.25, 0.8, 19.8, 0.7, 0.12, 0.5, 'metalDark', { solid: false }); // card tray, kept inside the desk top
+    w.pickup('key', 'labcard', -16.25, 0.98, 19.8, { label: 'Lab keycard', color: 0x5fd0ff });
     w.pickup('armor', 'armor', -17.3, 0.05, 15.2, { amount: 50 });
     w.pickup('weapon', 'dd44', -13.4, 0.05, 19.4, { ammo: 24 });
     w.pickup('ammo', '9mm', -13.4, 0.05, 14.0, { amount: 21 });

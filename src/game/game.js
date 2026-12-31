@@ -92,13 +92,15 @@ export class Game {
       if (!locked && this.phase === 'playing' && !this.paused && !this.ending && !this._ignoreUnlock) this.openWatch();
       this._ignoreUnlock = false;
     };
-    this.canvas.addEventListener('click', () => { if (this.phase === 'playing' && !this.paused && !input.locked) input.lock(); });
+    this.canvas.addEventListener('click', () => { if (this.phase === 'playing' && !this.paused && !input.locked && !input.touch) input.lock(); });
+    // tap / click the title card to skip the intro camera
+    this.canvas.addEventListener('pointerdown', () => { if (this.phase === 'intro') this.skipIntro(); });
   }
 
   // ---------- pause / watch ----------
   openWatch() {
     if (this.phase !== 'playing' || this.ending || this.paused) return;
-    this.paused = true; this._ignoreUnlock = true; input.unlock();
+    this.paused = true; this._ignoreUnlock = true; input.setTouchPlaying(false); input.unlock();
     audio.duck(true); audio.sfx('watch');
     this.hud.setPrompt(null, null);
     this.hud.el.hud.classList.add('off');
@@ -160,7 +162,7 @@ export class Game {
     this.phase = 'playing'; this.player.frozen = false;
     this.hud.hideTitleCard(); document.getElementById('app').classList.remove('cinema');
     this.player.syncCamera(0); input.lock();
-    if (!this._startHintShown) { this._startHintShown = true; this.hud.hint('WASD move · Mouse look · LMB fire · F interact · Tab Q-Watch', 6); }
+    if (!this._startHintShown) { this._startHintShown = true; this.hud.hint(input.touch ? 'Left stick: move · drag right side: look · FIRE / AIM / USE' : 'WASD move · Mouse look · LMB fire · F interact · Tab Q-Watch', 6); }
   }
   abortToSelect() {
     this.paused = false; this.ending = false; this._ignoreUnlock = true; input.unlock();
@@ -230,7 +232,7 @@ export class Game {
   }
   onPlayerDeath() {
     this.player.frozen = true;
-    this.fail('AGENT DOWN', 'Agent Wren was killed in action. The operation is compromised.');
+    this.fail('AGENT DOWN', 'Agent Crow was killed in action. The operation is compromised.');
   }
   finishEnding() {
     document.getElementById('fade').classList.remove('active', 'slow');
@@ -325,7 +327,7 @@ export class Game {
       const def = WEAPONS[p.id]; if (!def) return false;
       if (pl.slots.some((s) => s.id === p.id) && pl.curSlot()?.id === p.id && opts.ammo) { /* still add ammo */ }
       pl.addWeapon(p.id, { ammo: opts.ammo ?? Math.round(def.clip * 1.6) });
-      audio.sfx('pickup'); this.hud.hint(`${def.name} — [${pl.slots.length}] switch weapons with 1–9 or wheel`, 2.2); this.hooks.onPickup?.(this, p); return true;
+      audio.sfx('pickup'); this.hud.hint(input.touch ? `${def.name} — tap SWITCH to change weapon` : `${def.name} — [${pl.slots.length}] switch weapons with 1–9 or wheel`, 2.2); this.hooks.onPickup?.(this, p); return true;
     }
     if (p.kind === 'ammo') {
       if (!pl.addAmmo(p.id, opts.amount ?? 24)) return false;
@@ -384,6 +386,8 @@ export class Game {
   // ---------- per-frame ----------
   frame(dtRaw) {
     const dt = Math.min(0.05, dtRaw);
+    // touch devices: the player has control only while in a live, unpaused, un-frozen mission
+    if (input.touch) input.setTouchPlaying(this.phase === 'playing' && !this.paused && !this.ending && !!this.player.alive && !this.player.frozen);
     if (this.phase === 'menu' || this.phase === 'boot' || this.phase === 'result') { this.updateMenu(dt); return 'menu'; }
     if (this.phase === 'intro') {
       this.introT += dt;

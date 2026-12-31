@@ -13,8 +13,8 @@ export default {
   id: 'dam', code: '01 / I', act: 1, actLabel: 'Act I — Arkhangelsk, USSR · 1986',
   name: 'COLD WATER', location: 'Byeloye More Dam · Arkhangelsk, USSR', date: '12 March 1986 · 04:40',
   music: 'dam', surface: 'snow',
-  briefM: `Welcome to the field, Wren. Nine years ago, before you wore the number, MI6 sent two agents into the Soviet Union to shut down a chemical weapons plant hidden beneath the Byeloye More Dam. You are the second one in — <em>006</em> is already inside.<br><br>Your insertion point is the service road three kilometres south of the dam. A bungee platform on the north face gives you a quiet way down to the facility. Everything between here and that platform is theirs: checkpoints, a vehicle tunnel, and a guard detail on the dam itself.`,
-  briefQ: `The silenced PP7 is standard for cold entries — it will drop a sentry without waking the barracks, provided you hit something vital. You will find a sniper rifle on the first watchtower; use it to sweep the towers and their alarm posts before you step onto the crest.<br><br>The covert modem is in your kit. On 00 Agent clearance, install it on the data terminal behind the checkpoint hut, and pull the transaction records from the mainframes in the old pump control room if Command asks for the backup.`,
+  briefM: `Welcome to the field, Crow. Nine years ago, before you wore the number, MI6 sent two agents into the Soviet Union to shut down a chemical weapons plant hidden beneath the Byeloye More Dam. You are the second one in — <em>006</em> is already inside.<br><br>Your insertion point is the service road three kilometres south of the dam. A bungee platform on the north face gives you a quiet way down to the facility. Everything between here and that platform is theirs: checkpoints, a vehicle tunnel, and a guard detail on the dam itself.`,
+  briefQ: `The silenced FN 57 is standard for cold entries — it will drop a sentry without waking the barracks, provided you hit something vital. You will find a sniper rifle on the first watchtower; use it to sweep the towers and their alarm posts before you step onto the crest.<br><br>The covert modem is in your kit. On 00 Agent clearance, install it on the data terminal behind the checkpoint hut, and pull the transaction records from the mainframes in the old pump control room if Command asks for the backup.`,
   tips: [
     'Shoot the four alarm bells (red boxes on posts) before they are rung. An officer can reach one in seconds.',
     'The checkpoint gate is padlocked. Aim carefully and shoot the lock off, then get through before the alarm brings reinforcements.',
@@ -60,9 +60,9 @@ export default {
     rock(w, 10, 58, 0, 1.2, { flat: true });
     pine(w, -13, 69, 0, 7.5, true); pine(w, 13.6, 74, 0, 8, true); pine(w, -13.8, 56, 0, 6.5, true); pine(w, 14, 52, 0, 7, true);
     pine(w, 9.5, 66, 0, 6, true);
-    // tower 1 (with stairs + sniper)
+    // tower 1 (with stairs + sniper) — the top step lands flush on the deck edge (z = TZ1 + 1.75)
     const TX1 = -8.5, TZ1 = 52.5, TPY = 3.54;
-    w.stairs(TX1, TZ1 + 5.2, 1.6, '-z', 0, 3.54, 4.6, 'woodDark', {});
+    w.stairs(TX1, TZ1 + 1.75 + 4.6, 1.6, '-z', 0, 3.54, 4.6, 'woodDark', {});
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) w.box(TX1 + dx * 1.46, 0, TZ1 + dz * 1.46, 0.26, 3.3, 0.26, 'woodDark');
     w.box(TX1, 3.3, TZ1, 3.5, 0.24, 3.5, 'woodDark');
     railing(w, TX1 - 1.75, TZ1 - 1.75, TX1 + 1.75, TZ1 - 1.65, TPY);
@@ -78,22 +78,29 @@ export default {
     crateStack(w, 9.6, 61, 0, [[0, 0, 0], [1.15, 0, 0], [0.55, 1.1, 0]]);
     w.pickup('ammo', '9mm', 8.4, 0.05, 62.2, { amount: 21 });
     lampPost(w, 4.6, 63, 0, { intensity: 10, dist: 11 });
+    // east-side cover at the insertion point: snow-covered outcrop and stacked crates. Together they
+    // block the sight lines from the tower sentry and the yard patrol to the spawn point.
+    rock(w, 5.6, 71.5, 0, 3.0, {});
+    rock(w, 7.2, 72.9, 0, 1.5, { flat: true });
+    crateStack(w, 7.3, 75.6, 0, [[0, 0, 0], [1.18, 0, 0], [0.58, 1.1, 0]]);
 
     // ---------- ZONE 2: tunnel ----------
-    w.wallZ(34, 52, -5.4, 0, 5.0, 'concreteDark', [], 0.4);
-    w.wallZ(34, 52, 5.4, 0, 5.0, 'concreteDark', [], 0.4);
-    w.ceil(-5.2, 34, 5.2, 52, 5.0, 'concreteDark');
+    // tunnel shell stops at the inside faces of the two portals so nothing overlaps the portal beams
+    w.wallZ(34.3, 51.7, -5.4, 0, 5.0, 'concreteDark', [], 0.4);
+    w.wallZ(34.3, 51.7, 5.4, 0, 5.0, 'concreteDark', [], 0.4);
+    w.ceil(-5.2, 34.3, 5.2, 51.7, 5.0, 'concreteDark');
     w.ext(-5.8, 34, 5.8, 52, 5.35, 5.62, 'snow', { solid: false, cast: false });
     // portals
     for (const pz of [52.2, 33.8]) {
-      w.ext(-6.3, pz - 0.5, -5.2, pz + 0.5, 0, 5.7, 'concrete');
-      w.ext(5.2, pz - 0.5, 6.3, pz + 0.5, 0, 5.7, 'concrete');
+      // jamb columns stop at the underside of the header beam so their faces never overlap it
+      w.ext(-6.3, pz - 0.5, -5.2, pz + 0.5, 0, 5.0, 'concrete');
+      w.ext(5.2, pz - 0.5, 6.3, pz + 0.5, 0, 5.0, 'concrete');
       w.ext(-6.3, pz - 0.5, 6.3, pz + 0.5, 5.0, 5.75, 'concrete');
       w.ext(-6.3, pz - 0.52, 6.3, pz - 0.42, 3.9, 4.25, 'hazard', { solid: false, cast: false });
     }
     w.sign('VEHICLE TUNNEL 4', 0, 5.42, 52.78, 4.4, 0.62, 0, { bg: '#22303f', fg: '#e9ddc2', border: '#d9a93f', size: 54, weight: 700 });
     truck(w, 2.1, 43, 0, { mat: 'green' });
-    w.lamp(0, 4.9, 43, { color: 0xffe0b0, intensity: 16, dist: 15, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.5, fd: 1.4 });
+    w.lamp(0, 5.0, 43, { color: 0xffe0b0, intensity: 16, dist: 15, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.5, fd: 1.4 }); // fixture flush on the ceiling underside
     w.pickup('ammo', '9mm', -4.2, 0.05, 44.5, { amount: 21 });
     w.crate(-4.1, 38.5, 0, { size: 1.1, drop: { kind: 'ammo', id: 'rifle', amount: 24 } });
 
@@ -117,7 +124,7 @@ export default {
     w.ext(5.8, 19.8, 12.2, 28.2, 3.55, 3.75, 'snow', { solid: false, cast: false });
     w.door({ id: 'cp-door', x: 6, z: 24, y: 0, w: 1.5, h: 2.3, axis: 'z', mat: 'woodDark', name: 'Checkpoint door' });
     w.sign('CHECKPOINT', 6.0 - 0.17, 2.66, 24.0, 1.7, 0.4, -Math.PI / 2, { bg: '#d8d2c0', fg: '#1c2026', border: '#7a1f18', size: 46 });
-    w.lamp(9.2, 3.12, 24, { color: 0xffdcae, intensity: 11, dist: 9, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.6, fd: 0.6, lightY: 2.85 });
+    w.lamp(9.2, 3.2, 24, { color: 0xffdcae, intensity: 11, dist: 9, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.6, fd: 0.6, lightY: 2.85 });
     w.box(10.4, 0, 21.2, 2.2, 0.78, 0.9, 'woodDark');
     w.box(10.4, 0.78, 21.2, 0.7, 0.5, 0.5, 'metalDark', { solid: false });
     w.box(10.4, 1.28, 21.08, 0.56, 0.34, 0.04, 'screen', { solid: false, cast: false });
@@ -129,8 +136,8 @@ export default {
     const dish = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 8, 0, 6.283, 0, 0.95), getMat('metal'));
     dish.position.set(10.3, 5.15, 22.2); dish.rotation.x = 0.9; dish.castShadow = true; w.root.add(dish);
     const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), getMat('metalDark')); feed.position.set(10.3, 5.45, 22.65); feed.rotation.x = 0.9; w.root.add(feed);
-    // alarm 1 on east wall of hut
-    const A1 = w.alarm('alarm1', 12.3, 1.75, 23.2, 'x+');
+    // alarm 1 on east wall of hut (outer face of the wall is x = 12.15)
+    const A1 = w.alarm('alarm1', 12.16, 1.75, 23.2, 'x+');
     // modem terminal on north wall
     w.box(10.0, 0.95, 19.72, 1.1, 0.78, 0.22, 'panel', { solid: false });
     w.box(10.0, 1.38, 19.6, 0.82, 0.42, 0.04, 'screen', { solid: false, cast: false });
@@ -142,6 +149,7 @@ export default {
     w.sign('CHECKPOINT 4 — AUTHORISED PERSONNEL ONLY', 0, 3.66, 13.33, 4.0, 0.56, 0, { bg: '#1b2838', fg: '#e8dcc0', border: '#d9a93f' });
     const gate = w.door({ id: 'gate-dam', x: 0, z: 13, y: 0, w: 5.0, h: 3.2, axis: 'x', mat: 'metalDark', locked: true, key: '__padlock', name: 'Checkpoint gate', metal: true, window: false });
     gate.led.scale.set(2.2, 2.2, 1);
+    gate.led.position.set(2.35, 3.5, 0.36); // on the yard-side lintel face beside the sign (the default sat inside the wall)
     const lock = w.padlock(0, 1.45, 13.46, (game) => {
       w.unlockDoor(gate, true); gate.target = 1; gate.stayT = 1.2;
       game.audio.sfx('gate'); game.hud.toast('Padlock shot — gate released', 'item');
@@ -158,23 +166,32 @@ export default {
     }
 
     // ---------- ZONE 2: pump control room (underground) ----------
-    w.stairs(-13.5, 22, 4.6, '-z', 0, -3.4, 6.0, 'concreteDark', {});
-    w.ext(-16.45, 16, -16.0, 22, -3.7, 0.95, 'concreteDark');
-    w.ext(-11.0, 16, -10.55, 22, -3.7, 0.95, 'concreteDark');
+    // Geometry is laid out so every box butts against its neighbour with opposite faces
+    // (no coplanar same-facing overlaps, no gaps):
+    //   trench    x -16..-11, z 16..22 (open to the sky, stairs fill the full 5 m width)
+    //   room      x -21..-11, z  8..16, floor -3.4, ceiling slab -0.64..-0.40 (underside -0.64)
+    //   ground    snow slab x -16..-11, z 13..16 sits directly on the ceiling top (-0.40); cliff
+    //             rock (y 0..9) forms the west face of the trench above the concrete pit wall
+    w.stairs(-13.5, 22, 5.0, '-z', 0, -3.4, 6.0, 'concreteDark', {});
+    // trench retaining walls: west tops out under the cliff rock (y 0), east under the snow slab (y -0.40)
+    w.ext(-16.45, 16, -16.0, 22, -3.75, 0.0, 'concreteDark');
+    w.ext(-11.0, 16, -10.55, 22, -3.75, -0.40, 'concreteDark');
+    // overhead sign beam: anchored into the cliff on the west, carried by one post on the east
     w.ext(-16.45, 21.8, -10.55, 22.35, 2.2, 2.9, 'concreteDark', { solid: false });
     w.sign('DAM CONTROL — PUMP ROOM', -13.5, 2.55, 22.4, 3.8, 0.46, 0, { bg: '#22303f', fg: '#e9ddc2', border: '#d9a93f', size: 44 });
-    w.ext(-16.45, 21.86, -16.0, 22.35, 0, 2.2, 'concreteDark', { solid: false });
     w.ext(-11.0, 21.86, -10.55, 22.35, 0, 2.2, 'concreteDark', { solid: false });
-    // room x -21..-11, z 8..16, floor -3.4
+    // room shell
     w.ext(-21, 8, -11, 16, -3.8, -3.4, 'labFloor');
-    w.ext(-21, 8, -11, 16, -0.35, -0.05, 'concreteDark');
-    w.ext(-21.45, 7.6, -10.55, 8.0, -3.75, 0.2, 'concreteDark');
-    w.ext(-21.45, 16, -16.0, 16.4, -3.75, 0.2, 'concreteDark');
-    w.ext(-21.45, 8, -21.0, 16, -3.75, 0.2, 'concreteDark');
-    w.ext(-11.0, 8, -10.55, 16, -3.75, -0.35, 'concreteDark');
-    // light fixtures
-    w.lamp(-16, -0.5, 12, { color: 0xbfdcff, intensity: 16, dist: 12, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.3, lightY: -0.75 });
-    w.lamp(-13.5, -0.5, 19, { color: 0xbfdcff, intensity: 8, dist: 8, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.5, fd: 0.3, lightY: -0.8 });
+    w.ext(-21, 8, -11, 15.98, -0.64, -0.40, 'concreteDark'); // ceiling: top flush under the snow slab, 2 cm shy of its open south edge
+    w.ext(-21.45, 7.6, -10.55, 8.0, -3.75, 0.0, 'concreteDark');
+    w.ext(-21.45, 16, -16.45, 16.4, -3.75, 0.0, 'concreteDark');
+    w.ext(-21.45, 8, -21.0, 16, -3.75, 0.0, 'concreteDark');
+    w.ext(-11.0, 8, -10.55, 16, -3.75, -0.40, 'concreteDark');
+    // light fixtures (ceiling fixture flush against the ceiling underside at y = -0.64)
+    w.lamp(-16, -0.64, 12, { color: 0xbfdcff, intensity: 16, dist: 12, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.3, lightY: -1.0 });
+    // stairwell lamp mounted on the west retaining wall
+    w.box(-15.97, -0.75, 19, 0.12, 0.24, 0.7, 'lamp', { solid: false, cast: false, receive: false });
+    w.lamp(-15.6, -0.55, 19, { color: 0xbfdcff, intensity: 8, dist: 9, fixture: 'none', lightY: -0.85 });
     // mainframes along north wall
     for (const mx of [-18.6, -15.6, -12.8]) {
       w.box(mx, -3.4, 8.75, 1.5, 2.1, 0.8, 'panel');
@@ -187,7 +204,7 @@ export default {
     w.crate(-19.8, 9.4, -3.4, { size: 1.0 });
     w.box(-13.6, -3.4, 13.0, 1.6, 0.78, 0.9, 'woodDark');
     w.box(-13.6, -2.62, 13.0, 0.6, 0.36, 0.36, 'metalDark', { solid: false });
-    w.sign('AUTHORISED PERSONNEL', -16, -1.1, 15.82, 2.6, 0.4, Math.PI, { bg: '#d8d2c0', fg: '#1c2026', border: '#7a1f18', size: 40 });
+    w.sign('AUTHORISED PERSONNEL', -18.6, -1.1, 15.82, 2.6, 0.4, Math.PI, { bg: '#d8d2c0', fg: '#1c2026', border: '#7a1f18', size: 40 });
     let dataStarted = false;
     w.interact({
       pos: [-15.6, -2.2, 9.5], radius: 2.3, hold: 1.6, prompt: 'Intercept data backup',
@@ -199,7 +216,7 @@ export default {
     });
 
     // ---------- path to dam crest ----------
-    w.floor(-8, -9.6, 8, 13.05, 0, 'snow');
+    w.floor(-8, -9.6, 8, 13.0, 0, 'snow');
     w.box(0, 0, 1.6, 6.2, 0.05, 22.6, 'asphalt', { solid: false, cast: false });
     cliff(w, -15, -10, -6.6, 13, 0, 7.5, { seed: 8 });
     cliff(w, 6.6, -10, 15, 13, 0, 8.5, { seed: 9 });
@@ -209,15 +226,15 @@ export default {
 
     // ---------- ZONE 3: dam crest ----------
     w.floor(-46, -21, 46, -9.6, 0, 'concrete');
-    w.ext(-46, -26, 46, -9.6, -27, -0.45, 'concrete', { solid: false, cast: false });
+    w.ext(-46, -26, 46, -9.6, -27, -0.40, 'concrete', { solid: false, cast: false }); // top flush under the crest slab
     w.box(0, 0.0, -15.2, 92, 0.06, 2.6, 'asphalt', { solid: false, cast: false });
-    w.ext(-45.4, -20.55, 1.4, -19.95, 0.06, 1.15, 'concreteDark');
-    w.ext(6.6, -20.55, 45.4, -19.95, 0.06, 1.15, 'concreteDark');
+    w.ext(-45.4, -20.55, 1.4, -19.95, 0.0, 1.15, 'concreteDark');
+    w.ext(6.6, -20.55, 45.4, -19.95, 0.0, 1.15, 'concreteDark');
     w.ext(-45.6, -21.1, -45.0, -9.6, 0, 3.2, 'concreteDark');
     w.ext(45.0, -21.1, 45.6, -9.6, 0, 3.2, 'concreteDark');
     // south barriers outside the road mouth
-    w.ext(-45.6, -10.1, -6.6, -9.5, 0, 1.15, 'concrete');
-    w.ext(6.6, -10.1, 45.6, -9.5, 0, 1.15, 'concrete');
+    w.ext(-45.6, -10.1, -6.3, -9.5, 0, 1.15, 'concrete'); // ends run 0.3 m into the cliff so no end face sits on the rock face
+    w.ext(6.3, -10.1, 45.6, -9.5, 0, 1.15, 'concrete');
     // spillway buttresses & pipes below (visual)
     for (let i = -4; i <= 4; i++) { w.ext(i * 10 - 1.6, -20.6, i * 10 + 1.6, -19.4, -27, 1.4, 'concreteDark', { solid: false, cast: false }); }
     // signage on crest
@@ -247,7 +264,7 @@ export default {
       w.box(tx - 1.15, 3.54, tz + 1.1, 0.8, 0.62, 0.8, 'olive', { solid: false });
     }
     crestTower(-34, -16.2);
-    w.stairs(-34, -10.1, 1.6, '-z', 0, 3.54, 4.45, 'woodDark', {});
+    w.stairs(-34, -14.45 + 4.45, 1.6, '-z', 0, 3.54, 4.45, 'woodDark', {}); // top step meets the deck edge at z = -14.45
     crestTower(-10.5, -16.2);
     crestTower(30, -16.2);
     beacon(w, -34, 6.0, -16.2); beacon(w, -10.5, 6.0, -16.2); beacon(w, 30, 6.0, -16.2);
@@ -293,7 +310,8 @@ export default {
     const E = (type, x, z, opts = {}) => w.game.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'dam', ...opts });
     E('guard', -4.5, 58.5, { patrol: [[-5, 60], [2.5, 57.5]] });
     E('guard', -10.9, 58.4, { patrol: [[-11.0, 59.0], [-11.0, 55.4]] });
-    E('sniper', TX1 - 0.6, TZ1 - 1.2, { y: TPY, yaw: Math.PI, stationary: true, dropGun: null, sightRange: 30, tag: 'tower1', hp: 60, name: 'Tower sentry' });
+    // tower sniper watches the road junction and tunnel mouth (south-east), not the insertion point
+    E('sniper', TX1 - 0.6, TZ1 - 1.2, { y: TPY, yaw: -2.3, stationary: true, dropGun: null, sightRange: 26, tag: 'tower1', hp: 60, name: 'Tower sentry' });
     E('guard', -1.4, 44, { patrol: [[-1.4, 47], [-1.6, 36.5]] });
     E('guard', -2.4, 36.6, { yaw: Math.PI, stationary: true, facingLock: false });
     E('guard', -4.8, 27.4, { patrol: [[-5.2, 31.2], [4.4, 29.6], [4.2, 22.4], [-4.4, 21.2]] });
@@ -339,7 +357,10 @@ export default {
     g.hooks.onUpdate = null;
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 74, yaw: 0 };
+    // Insertion is off the open road, tucked behind the boulder outcrop and snow-capped crates on
+    // the east side of the approach. The outcrop and crates break the sight lines from the tower
+    // sentry and the yard patrol; the road and tunnel remain the natural way in.
+    w.spawnPoint = { x: 10.2, y: 0.05, z: 77.3, yaw: 0.38 };
     w.introCam = { from: [-24, 17, 50], to: [3.2, 4.4, 29.0], lookFrom: [-2, 3, -8], look: [-1.5, 4.0, -14], dur: 3.6 };
 
     // periodic check for bungee readiness + bungee exit trigger
