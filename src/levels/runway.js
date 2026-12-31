@@ -228,8 +228,8 @@ export default {
     const E = (type, x, z, opts = {}) => w.game.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'rw', ...opts });
     E('guard', 1.4, 41.2, { patrol: [[1.6, 42.6], [-0.8, 34.2]] });
     E('guard', 6.8, 38.4, { patrol: [[6.6, 38.6], [10.8, 31.6]] });
-    E('guard', -6.4, 46.0, { yaw: Math.PI, stationary: true });
-    E('sniper', 30, 39.2, { y: 3.56, yaw: 2.5, stationary: true, dropGun: null, sightRange: 34, tag: 'tower-sniper', hp: 62 });
+    E('guard', -7.2, 41.6, { yaw: Math.PI, stationary: true });
+    E('sniper', 30, 39.2, { y: 3.56, yaw: 0, stationary: true, dropGun: null, sightRange: 34, tag: 'tower-sniper', hp: 62 });
     E('guard', -2.4, 22.0, { patrol: [[-2.2, 26.0], [-2.6, 8.0]] });
     E('guard', 2.2, 2.0, { patrol: [[2.0, 8.0], [2.6, -12.0]] });
     E('guard', -6.0, -22.0, { patrol: [[-5.8, -18.0], [-2.6, -36.0]] });
@@ -264,8 +264,8 @@ export default {
       E('guard', -25.6, -20.6, { yaw: 0, stationary: true });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.6, z: 47.4, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: 1.8, z: 47.2, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: 0.0, z: 48.2, y: 0, yaw: 0, group: 'rw' }],
-      [{ type: 'guard', x: -1.8, z: 47.4, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: 1.8, z: 47.4, y: 0, yaw: 0, group: 'rw' }, { type: 'officer', x: 0, z: 48.2, y: 0, yaw: 0, group: 'rw', weapon: 'dd44' }],
+      [{ type: 'guard', x: -4.9, z: 36.4, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: -3.7, z: 35.8, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: -6.1, z: 36.0, y: 0, yaw: 0, group: 'rw' }],
+      [{ type: 'guard', x: -5.7, z: 36.2, y: 0, yaw: 0, group: 'rw' }, { type: 'guard', x: -4.2, z: 35.6, y: 0, yaw: 0, group: 'rw' }, { type: 'officer', x: -3.3, z: 36.6, y: 0, yaw: 0, group: 'rw', weapon: 'dd44' }],
     ];
 
     // ---------- photo targets (C) ----------
@@ -304,7 +304,9 @@ export default {
     w.waypoint(PX - 19, PZ, 'TRANSPORT', () => g.obj('D')?.state === 'active' && g.allOtherDone('D'), 'exit', 'plane');
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 45.5, yaw: 0 };
-    w.introCam = { from: [-14, 16, 56], to: [2, 4.2, 30], lookFrom: [10, 3, 4], look: [10, 3, -8], dur: 3.8 };
+    // Insertion is the pocket south of the gate pillar, off the runway axis and hidden from the
+    // apron, the tower and the patrols; the view looks east past the pillar into the airfield.
+    w.spawnPoint = { x: -4.8, y: 0.05, z: 49.5, yaw: -1.25 };
+    w.introCam = { from: [-14, 16, 56], to: [-3.5, 4.2, 46.5], lookFrom: [10, 3, 4], look: [10, 3, -8], dur: 3.8 };
   },
 };

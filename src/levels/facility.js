@@ -1,7 +1,7 @@
 // MISSION 02 — FACILITY. Byeloye Chemical Plant No. 7, Arkhangelsk, USSR, 1986.
 import * as THREE from 'three';
 import { getMat } from '../engine/textures.js';
-import { cliff, mountains, snowFX, crateStack, computer, hostage, beacon, railing, truck } from './common.js';
+import { cliff, mountains, snowFX, crateStack, computer, hostage, beacon, railing, truck, rock } from './common.js';
 
 export default {
   id: 'facility', code: '02 / I', act: 1, actLabel: 'Act I — Arkhangelsk, USSR · 1986',
@@ -47,8 +47,10 @@ export default {
     crateStack(w, -6.6, 40.5, 0, [[0, 0, 0], [1.15, 0, 0], [0.55, 1.1, 0]]);
     crateStack(w, 6.4, 38.5, 0, [[0, 0, 0], [0, 0, 1.15]]);
     w.crate(6.4, 40.8, 0, { size: 1.1, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
-    w.pickup('ammo', '9mm', 6.8, 0.05, 44.0, { amount: 21 });
+    w.pickup('ammo', '9mm', 7.9, 0.05, 42.6, { amount: 21 });
     truck(w, -4.4, 43.6, 0, { mat: 'navy', ry: 0, len: 5.6 });
+    // spawn cover: a snow-capped boulder splits the south-east corner of the yard from the guards
+    rock(w, 4.5, 43.1, 0, 2.5, {});
     w.box(-1.8, 0, 45.2, 0.16, 4.6, 0.16, 'metalDark', { solid: false });
     w.box(1.8, 0, 45.2, 0.16, 4.6, 0.16, 'metalDark', { solid: false });
     w.ext(-2.2, 45.0, 2.2, 45.4, 4.6, 4.8, 'metalDark', { solid: false });
@@ -213,7 +215,7 @@ export default {
 
     // ---------- enemies ----------
     const E = (type, x, z, opts = {}) => w.game.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'fac', ...opts });
-    E('guard', -2.2, 43.4, { patrol: [[-2.2, 43.8], [-2.2, 38.4]] });
+    E('guard', -1.4, 40.6, { patrol: [[-1.4, 41.0], [-1.6, 37.6]] });
     E('guard', 2.2, 38.6, { yaw: Math.PI, stationary: true });
     E('guard', 0, 32.4, { patrol: [[0.2, 33.6], [-0.4, 24.6]] });
     E('guard', 0.4, 23.4, { yaw: Math.PI, stationary: true });
@@ -243,8 +245,8 @@ export default {
       E('officer', 8.8, -8.6, { patrol: [[8.6, -9.0], [11.0, -11.0]], weapon: 'dd44' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.6, z: 44.6, y: 0, yaw: 0, group: 'fac' }, { type: 'guard', x: 1.4, z: 44.8, y: 0, yaw: 0, group: 'fac' }, { type: 'guard', x: 0.2, z: 45.6, y: 0, yaw: 0, group: 'fac' }],
-      [{ type: 'guard', x: -1.8, z: 44.6, y: 0, yaw: 0, group: 'fac' }, { type: 'guard', x: 1.8, z: 44.6, y: 0, yaw: 0, group: 'fac' }, { type: 'officer', x: 0, z: 45.8, y: 0, yaw: 0, group: 'fac', weapon: 'dd44' }],
+      [{ type: 'guard', x: -7.6, z: 37.4, y: 0, yaw: -2.1, group: 'fac' }, { type: 'guard', x: -8.2, z: 38.3, y: 0, yaw: -2.1, group: 'fac' }, { type: 'guard', x: -7.0, z: 38.0, y: 0, yaw: -2.1, group: 'fac' }],
+      [{ type: 'guard', x: -8.2, z: 37.2, y: 0, yaw: -2.1, group: 'fac' }, { type: 'officer', x: -7.4, z: 38.2, y: 0, yaw: -2.1, group: 'fac', weapon: 'dd44' }, { type: 'guard', x: -6.6, z: 37.4, y: 0, yaw: -2.1, group: 'fac' }],
     ];
 
     // ---------- exit gate for vent (interact) ----------
@@ -268,7 +270,9 @@ export default {
     g.hooks.onCameraDestroyed = (game, prop) => { game.hud.toast('Camera disabled', 'item'); };
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 44.0, yaw: 0 };
-    w.introCam = { from: [6.8, 8.6, 46.6], to: [-1.5, 2.8, 41], lookFrom: [-1.0, 4.6, 38], look: [0, 2.4, 32], dur: 3.4 };
+    // Insertion is the south-east corner of the yard behind the boulder, off the corridor axis so
+    // the guards at the entrance and in the reception corridor cannot see the spawn point.
+    w.spawnPoint = { x: 7.6, y: 0.05, z: 45.5, yaw: 0.12 };
+    w.introCam = { from: [6.8, 8.6, 46.6], to: [1.5, 2.8, 42.5], lookFrom: [-1.0, 4.6, 38], look: [0, 2.4, 32], dur: 3.4 };
   },
 };

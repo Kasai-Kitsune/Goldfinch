@@ -335,9 +335,11 @@ export default {
     if (D >= 2) {
       E('heavy', 3.4, 15.2, { yaw: 0, stationary: false, patrol: [[3.6, 15.6], [-2.5, 20.5]], weapon: 'zmg', hp: 200 });
     }
+    // reinforcements come up the approach road behind the outcrop cover (10-12 m from the spawn,
+    // hidden from it by the boulder)
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.6, z: 77, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 1.6, z: 77.5, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 0.2, z: 78.5, y: 0, yaw: 0, group: 'dam' }],
-      [{ type: 'guard', x: -2.2, z: 77, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 2.2, z: 77, y: 0, yaw: 0, group: 'dam' }, { type: 'officer', x: 0, z: 78.4, y: 0, yaw: 0, group: 'dam', weapon: 'dd44' }],
+      [{ type: 'guard', x: 0.4, z: 71.4, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 2.0, z: 70.6, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 1.0, z: 72.6, y: 0, yaw: 0, group: 'dam' }],
+      [{ type: 'guard', x: -0.2, z: 72.2, y: 0, yaw: 0, group: 'dam' }, { type: 'guard', x: 2.0, z: 71.8, y: 0, yaw: 0, group: 'dam' }, { type: 'officer', x: 1.2, z: 70.4, y: 0, yaw: 0, group: 'dam', weapon: 'dd44' }],
     ];
 
     // ---------- waypoints ----------

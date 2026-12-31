@@ -47,7 +47,11 @@ export default {
     w.sign('SERVICE ENTRY — LEVEL 1', 0, 2.6, 46.0, 2.7, 0.44, Math.PI, { bg: '#1d2b3b', fg: '#e6dcc4', border: '#d9a93f' });
     w.lamp(0, 3.38, 43.2, { color: 0xd8e6ff, intensity: 11, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0 });
     w.lamp(0, 3.38, 37.4, { color: 0xd8e6ff, intensity: 11, dist: 10, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.7, fd: 0.26, lightY: 3.0 });
-    w.crate(1.7, 45.2, 0, { size: 0.9, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
+    // supply drop in the corridor: two stacked crates hide the insertion point from the corridor
+    // and the operations hall, with a walkway on each side
+    crateStack(w, 0.5, 43.6, 0, [[0, 0, 0], [0, 1.1, 0]]);
+    crateStack(w, -0.55, 43.6, 0, [[0, 0, 0], [0, 1.1, 0]]);
+    w.crate(1.7, 42.2, 0, { size: 0.9, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     w.crate(-1.7, 36.0, 0, { size: 0.9 });
     w.pickup('ammo', '9mm', 1.8, 0.05, 41.0, { amount: 21 });
     w.door({ id: 'bunk-h1', x: 0, z: 34, y: 0, w: 3.0, h: 3.0, axis: 'x', mat: 'metalDark', name: 'Operations door', double: true, window: true });
@@ -247,7 +251,7 @@ export default {
     // ---------- enemies ----------
     const E = (type, x, z, opts = {}) => w.game.spawnEnemy({ type, x, z, y: opts.y ?? 0, group: 'bunk', ...opts });
     E('guard', 0, 39.0, { patrol: [[0.2, 40.4], [-0.4, 35.8]] });
-    E('guard', 0.8, 35.6, { yaw: Math.PI, stationary: true });
+    E('guard', 1.4, 37.4, { yaw: Math.PI, stationary: true });
     E('guard', -6.4, 28.0, { patrol: [[-6.6, 29.4], [-6.2, 20.4], [4.2, 19.0]] });
     E('guard', 5.6, 29.6, { patrol: [[5.8, 30.6], [6.6, 20.4], [-3.0, 26.4]] });
     E('guard', -3.4, 22.4, { patrol: [[-3.6, 22.6], [8.2, 26.6], [8.6, 31.4]] });
@@ -277,8 +281,8 @@ export default {
       E('sniper', -8.4, -22.4, { yaw: -0.9, stationary: true, sightRange: 30, name: 'Lab marksman' });
     }
     w.reinforcementWaves = [
-      [{ type: 'guard', x: -1.2, z: 45.2, y: 0, yaw: 0, group: 'bunk' }, { type: 'guard', x: 1.2, z: 45.4, y: 0, yaw: 0, group: 'bunk' }, { type: 'guard', x: 0.0, z: 44.8, y: 0, yaw: 0, group: 'bunk' }],
-      [{ type: 'guard', x: -1.2, z: 45.2, y: 0, yaw: 0, group: 'bunk' }, { type: 'guard', x: 1.2, z: 45.2, y: 0, yaw: 0, group: 'bunk' }, { type: 'officer', x: 0, z: 45.6, y: 0, yaw: 0, group: 'bunk', weapon: 'dd44' }],
+      [{ type: 'guard', x: -0.8, z: 34.7, y: 0, yaw: Math.PI, group: 'bunk' }, { type: 'guard', x: 1.5, z: 34.8, y: 0, yaw: Math.PI, group: 'bunk' }, { type: 'guard', x: 0.4, z: 34.65, y: 0, yaw: Math.PI, group: 'bunk' }],
+      [{ type: 'guard', x: -1.2, z: 34.8, y: 0, yaw: Math.PI, group: 'bunk' }, { type: 'guard', x: 1.2, z: 34.7, y: 0, yaw: Math.PI, group: 'bunk' }, { type: 'officer', x: 0.0, z: 34.8, y: 0, yaw: Math.PI, group: 'bunk', weapon: 'dd44' }],
     ];
 
     // ---------- waypoints ----------
@@ -297,7 +301,8 @@ export default {
     g.hooks.onCameraDestroyed = (game) => { game.hud.toast('Camera disabled', 'item'); };
 
     // ---------- spawn / intro ----------
-    w.spawnPoint = { x: 0, y: 0.05, z: 44.2, yaw: 0 };
-    w.introCam = { from: [0, 2.4, 46.0], to: [0, 2.05, 42.6], lookFrom: [0, 1.9, 34], look: [0, 1.9, 34], dur: 2.8 };
+    // Insertion is the dead end of the service corridor behind the crate stack.
+    w.spawnPoint = { x: -0.5, y: 0.05, z: 45.5, yaw: -0.8 };
+    w.introCam = { from: [0, 2.4, 46.0], to: [0, 2.05, 45.2], lookFrom: [0, 1.9, 34], look: [0, 1.9, 34], dur: 2.8 };
   },
 };
