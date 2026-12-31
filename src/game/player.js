@@ -195,16 +195,19 @@ export class Player {
     this.heightCur += (targetH - this.heightCur) * Math.min(1, dt * 10);
     this.height = this.heightCur;
 
-    // movement input
+    // movement input (keyboard + analog touch stick)
     let mx = 0, mz = 0;
     if (input.locked && !this.frozen && !g.ending) {
       if (input.isDown('KeyW') || input.isDown('ArrowUp')) mz -= 1;
       if (input.isDown('KeyS') || input.isDown('ArrowDown')) mz += 1;
       if (input.isDown('KeyA')) mx -= 1;
       if (input.isDown('KeyD')) mx += 1;
+      if (input.touch) { mx += input.touchMove.x; mz -= input.touchMove.y; }
     }
+    const mag = Math.hypot(mx, mz);
+    if (mag > 1) { mx /= mag; mz /= mag; } // diagonals and stick stay within unit speed; half stick = half speed
     const def = this.curDef();
-    const sprinting = (input.isDown('ShiftLeft') || input.isDown('ShiftRight')) && mz < 0 && !this.crouching && this.adsT < 0.3 && !this.reloading;
+    const sprinting = (input.isDown('ShiftLeft') || input.isDown('ShiftRight') || (input.touch && input.touchSprint)) && mz < -0.1 && !this.crouching && this.adsT < 0.3 && !this.reloading;
     let speed = 4.35;
     if (this.crouching) speed = 2.15;
     else if (sprinting) speed = 6.25;
@@ -212,12 +215,11 @@ export class Player {
     if (def && (def.vm === 'sniper' || def.vm === 'shotgun')) speed *= 0.9;
     if (this.reloading) speed *= 0.92;
     speed *= this.speedMul;
-    const len = Math.hypot(mx, mz) || 1;
     const sinY = Math.sin(this.yaw), cosY = Math.cos(this.yaw);
     // forward = (-sin, -cos), right = (cos, -sin)
-    const wx = (mx / len) * cosY + (mz / len) * sinY;
-    const wz = (mx / len) * -sinY + (mz / len) * cosY;
-    const moving = (mx !== 0 || mz !== 0);
+    const wx = mx * cosY + mz * sinY;
+    const wz = mx * -sinY + mz * cosY;
+    const moving = mag > 0.08;
     const targetVX = moving ? wx * speed : 0, targetVZ = moving ? wz * speed : 0;
     const accel = this.onGround ? 14 : 4;
     const k = 1 - Math.exp(-accel * dt);
@@ -404,7 +406,7 @@ export class Player {
     g.fx.muzzleLight(muzzleWorld, 0xffc97a, def.silenced ? 4 : 22);
     // shell casing
     if (def.class !== 'shotgun' && !def.silenced) g.fx.add.spawn({ pos: muzzleWorld.clone().addScaledVector(right, -0.2).addScaledVector(up, 0.05), vel: right.clone().multiplyScalar(1.6).addScaledVector(up, 1.3).addScaledVector(fwd, -0.4), life: 0.5, maxLife: 0.5, size: 0.045, col: 0xe0b45a, alpha: 1, grav: -9, drag: 0.4 });
-    if (slot.clip === 0 && slot.reserve > 0) g.hud.hint('Reload  [R]');
+    if (slot.clip === 0 && slot.reserve > 0) g.hud.hint(input.touch ? 'Tap RELOAD' : 'Reload  [R]');
   }
 
   useGadget(def, slot) {
@@ -418,7 +420,7 @@ export class Player {
         const pos = hit.point.clone().addScaledVector(n, 0.07);
         g.placeMine(pos, n, hit.type === 'enemy' ? hit.obj : null);
         slot.clip--; g.audio.sfx('throw', { vol: 0.7 });
-        g.hud.hint('Remote mines armed — press [G] to detonate');
+        g.hud.hint(input.touch ? 'Remote mines armed — tap DET to detonate' : 'Remote mines armed — press [G] to detonate');
         break;
       }
       case 'grenade': {

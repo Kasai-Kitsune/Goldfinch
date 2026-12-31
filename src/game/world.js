@@ -16,7 +16,104 @@ function boxGeo(w, h, d, tile) {
   }
   uv.needsUpdate = true;
   geoCache.set(key, g);
-  if (geoCache.size > 900) { const first = geoCache.keys().next().value; geoCache.delete(first); }
+  if (geoCache.size > 1400) { const first = geoCache.keys().next().value; geoCache.delete(first); }
+  return g;
+}
+
+// Case-by-case edge bevels (metres) for free-standing box geometry. The value says how
+// round an object should read from across the room: crates and sandbags are knocked about
+// (soft), timber and steel are eased a little, masonry gets a crisp 3 cm chamfer, fabrics,
+// screens, glass and ground-hugging slabs stay sharp. Only boxes that actually show an
+// exposed edge matter here; boxes thinner than THIN_CHAMFER are sheets, decals, snow lips
+// or panel insets and are never chamfered. Structural helpers (floor / ceil / wallX / wallZ /
+// stairs) opt out so abutting slabs and wall segments stay flush without grooves at joins.
+const CHAMFER = {
+  crate: 0.045, olive: 0.045, sand: 0.04, rubber: 0.035,
+  snow: 0.05, rock: 0.05, grass: 0.03, jungle: 0.03, stone: 0.03, brick: 0.025,
+  concrete: 0.03, concreteDark: 0.03, concreteWhite: 0.028, white: 0.03,
+  wood: 0.025, woodDark: 0.025, panel: 0.024,
+  metal: 0.022, metalDark: 0.022, rust: 0.022, redMetal: 0.022, hull: 0.02, black: 0.02,
+  navy: 0.025, green: 0.025, blue: 0.025, deck: 0.018, yellow: 0.018, tile: 0.015,
+  hazard: 0.012, gold: 0.02, alarmRed: 0.02,
+};
+const THIN_CHAMFER = 0.09;
+function defaultChamfer(matName, w, h, d) {
+  const c = matName ? CHAMFER[matName] : 0;
+  if (!c) return 0;
+  return Math.min(w, h, d) < THIN_CHAMFER ? 0 : c;
+}
+
+// Chamfered box: 6 inset face quads + 12 45-degree edge strips + 8 corner triangles, flat
+// shaded, planar per-face UVs tiled exactly like boxGeo (dimensions / tile). Centred on the
+// origin like THREE.BoxGeometry, so it is a drop-in replacement for boxGeo. Cached per shape.
+export function chamferBoxGeo(w, h, d, c, tile = 2) {
+  const cc = Math.max(0.0005, Math.min(c, Math.min(w, h, d) * 0.34));
+  const key = `cb|${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${cc.toFixed(3)}|${Number(tile).toFixed(2)}`;
+  const hit = geoCache.get(key); if (hit) return hit;
+  const hx = w / 2, hy = h / 2, hz = d / 2, hs = [hx, hy, hz];
+  const S = 1 / Math.max(0.02, tile);
+  const pos = [], nrm = [], uv = [], idx = [];
+  const mapUV = (a, x, y, z) => (a === 0 ? [z + hz, y + hy] : a === 1 ? [x + hx, z + hz] : [x + hx, y + hy]);
+  const V = (p, n, ua) => {
+    pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]);
+    const [u, v] = mapUV(ua, p[0], p[1], p[2]); uv.push(u * S, v * S);
+    return pos.length / 3 - 1;
+  };
+  const tri = (a, b, c2, n) => {
+    const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+    const e1x = pos[b * 3] - ax, e1y = pos[b * 3 + 1] - ay, e1z = pos[b * 3 + 2] - az;
+    const e2x = pos[c2 * 3] - ax, e2y = pos[c2 * 3 + 1] - ay, e2z = pos[c2 * 3 + 2] - az;
+    const cx = e1y * e2z - e1z * e2y, cy = e1z * e2x - e1x * e2z, cz = e1x * e2y - e1y * e2x;
+    if (cx * n[0] + cy * n[1] + cz * n[2] < 0) { const t = b; b = c2; c2 = t; }
+    idx.push(a, b, c2);
+  };
+  const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  // faces
+  for (let a = 0; a < 3; a++) {
+    const b = (a + 1) % 3, e = (a + 2) % 3;
+    for (const s of [1, -1]) {
+      const n = [0, 0, 0]; n[a] = s;
+      const ids = [];
+      for (const sb of [-1, 1]) for (const se of [-1, 1]) {
+        const p = [0, 0, 0]; p[a] = s * hs[a]; p[b] = sb * (hs[b] - cc); p[e] = se * (hs[e] - cc);
+        ids.push(V(p, n, a));
+      }
+      // ids = [(-,-), (-,+), (+,-), (+,+)]: perimeter order is 0, 1, 3, 2
+      tri(ids[0], ids[1], ids[3], n); tri(ids[0], ids[3], ids[2], n);
+      // edge strips around this face (each edge between two axes is built once, from the lower axis)
+      for (const [t, o] of [[b, e], [e, b]]) {
+        if (t < a) continue;
+        for (const st of [1, -1]) {
+          const n2 = [0, 0, 0]; n2[a] = s * Math.SQRT1_2; n2[t] = st * Math.SQRT1_2;
+          const ids2 = [];
+          for (const so of [-1, 1]) {
+            let p = [0, 0, 0]; p[a] = s * hs[a]; p[t] = st * (hs[t] - cc); p[o] = so * (hs[o] - cc);
+            ids2.push(V(p, n2, a));
+            p = [0, 0, 0]; p[a] = s * (hs[a] - cc); p[t] = st * hs[t]; p[o] = so * (hs[o] - cc);
+            ids2.push(V(p, n2, a));
+          }
+          // ids2 = [in-, out-, in+, out+] -> quad in-, out-, out+, in+
+          tri(ids2[0], ids2[1], ids2[3], n2); tri(ids2[0], ids2[3], ids2[2], n2);
+        }
+      }
+    }
+  }
+  // corner triangles
+  for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1]) {
+    const n = unit([sx, sy, sz]);
+    const A = V([sx * hx, sy * (hy - cc), sz * (hz - cc)], n, 0);
+    const B = V([sx * (hx - cc), sy * hy, sz * (hz - cc)], n, 1);
+    const C = V([sx * (hx - cc), sy * (hy - cc), sz * hz], n, 2);
+    tri(A, B, C, n);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  geoCache.set(key, g);
+  if (geoCache.size > 1400) { const first = geoCache.keys().next().value; geoCache.delete(first); }
   return g;
 }
 
@@ -65,6 +162,8 @@ function glowTexture(color) {
 }
 
 const PICKUP_COLORS = { armor: 0x3f8a52, medkit: 0xd8dde0, key: 0xe0b23a, intel: 0xc9b27a, ammo: 0x9a7a45, weapon: 0x5c6670 };
+// small chamfered box for props and pickups (UVs span the face once, like a raw BoxGeometry)
+const cBox = (w, h, d, c) => chamferBoxGeo(w, h, d, c, Math.max(w, h, d));
 
 export class World {
   constructor(game, meta) {
@@ -122,7 +221,8 @@ export class World {
   box(cx, y, cz, w, h, d, mat = 'concrete', opts = {}) {
     const m = typeof mat === 'string' ? getMat(mat) : mat;
     const tile = opts.tile || (typeof mat === 'string' ? texScale(mat) : 2);
-    const geo = boxGeo(w, h, d, tile);
+    const chamfer = opts.chamfer !== undefined ? opts.chamfer : defaultChamfer(typeof mat === 'string' ? mat : null, w, h, d);
+    const geo = chamfer > 0 ? chamferBoxGeo(w, h, d, chamfer, tile) : boxGeo(w, h, d, tile);
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(cx, y + h / 2, cz);
     mesh.castShadow = opts.cast ?? true; mesh.receiveShadow = opts.receive ?? true;
@@ -143,10 +243,12 @@ export class World {
     if (z2 < z1) { const t = z1; z1 = z2; z2 = t; }
     return this.box((x1 + x2) / 2, y0, (z1 + z2) / 2, x2 - x1, y1 - y0, z2 - z1, mat, opts);
   }
-  floor(x1, z1, x2, z2, y, mat, opts = {}) { return this.ext(x1, z1, x2, z2, y - (opts.thick ?? 0.4), y, mat, opts); }
-  ceil(x1, z1, x2, z2, y, mat, opts = {}) { return this.ext(x1, z1, x2, z2, y, y + 0.35, mat, { ...opts, cast: opts.cast ?? false }); }
+  // floors, ceilings, walls and stairs keep crisp edges (chamfer 0) so abutting pieces stay flush
+  floor(x1, z1, x2, z2, y, mat, opts = {}) { return this.ext(x1, z1, x2, z2, y - (opts.thick ?? 0.4), y, mat, { chamfer: 0, ...opts }); }
+  ceil(x1, z1, x2, z2, y, mat, opts = {}) { return this.ext(x1, z1, x2, z2, y, y + 0.35, mat, { chamfer: 0, ...opts, cast: opts.cast ?? false }); }
 
   wallX(x1, x2, z, y, h, mat, gaps = [], thick = 0.4, opts = {}) {
+    opts = { chamfer: 0, ...opts };
     const g = gaps.slice().sort((a, b) => a.at - b.at);
     let cur = x1;
     for (const gap of g) {
@@ -159,6 +261,7 @@ export class World {
     if (cur < x2 - 0.01) this.ext(cur, z - thick / 2, x2, z + thick / 2, y, y + h, mat, opts);
   }
   wallZ(z1, z2, x, y, h, mat, gaps = [], thick = 0.4, opts = {}) {
+    opts = { chamfer: 0, ...opts };
     const g = gaps.slice().sort((a, b) => a.at - b.at);
     let cur = z1;
     for (const gap of g) {
@@ -173,6 +276,7 @@ export class World {
 
   // stairs: (x,z) is the centre of the bottom edge; dir '+x','-x','+z','-z'
   stairs(x, z, w, dir, y0, y1, run, mat = 'concrete', opts = {}) {
+    opts = { chamfer: 0, ...opts };
     const rise = y1 - y0; const n = Math.max(1, Math.ceil(Math.abs(rise) / (opts.maxStep ?? 0.28)));
     const stepH = rise / n, depth = run / n; const base = Math.min(y0, y1) - 0.3;
     for (let i = 0; i < n; i++) {
@@ -241,26 +345,26 @@ export class World {
       const model = buildPickupModel(id);
       if (model) { model.scale.setScalar(opts.scale || 1.0); g.add(model); }
     } else if (kind === 'ammo') {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.22), getMat('olive')); m.castShadow = true; g.add(m);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.24), getMat('yellow')); g.add(band);
+      const m = new THREE.Mesh(cBox(0.34, 0.2, 0.22, 0.03), getMat('olive')); m.castShadow = true; g.add(m);
+      const band = new THREE.Mesh(cBox(0.36, 0.05, 0.24, 0.012), getMat('yellow')); g.add(band);
     } else if (kind === 'armor') {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.22), getMat('green')); m.castShadow = true; g.add(m);
-      const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.26), getMat('olive')); p1.position.y = 0.16; g.add(p1);
+      const m = new THREE.Mesh(cBox(0.5, 0.56, 0.22, 0.05), getMat('green')); m.castShadow = true; g.add(m);
+      const p1 = new THREE.Mesh(cBox(0.3, 0.2, 0.26, 0.04), getMat('olive')); p1.position.y = 0.16; g.add(p1);
     } else if (kind === 'medkit') {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.28), getMat('white')); m.castShadow = true; g.add(m);
+      const m = new THREE.Mesh(cBox(0.42, 0.3, 0.28, 0.045), getMat('white')); m.castShadow = true; g.add(m);
       const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.02), getMat('alarmRed')); c1.position.z = 0.15; g.add(c1);
       const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.02), getMat('alarmRed')); c2.position.z = 0.15; g.add(c2);
     } else if (kind === 'key') {
       const col = opts.color ?? 0xe8b83a;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.03), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.3, emissive: col, emissiveIntensity: 0.25 }));
+      const m = new THREE.Mesh(cBox(0.36, 0.24, 0.03, 0.0105), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.3, emissive: col, emissiveIntensity: 0.25 }));
       m.castShadow = true; g.add(m);
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.035), getMat('black')); stripe.position.y = 0.06; g.add(stripe);
     } else if (kind === 'gadget') {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.16), getMat('metalDark')); m.castShadow = true; g.add(m);
+      const m = new THREE.Mesh(cBox(0.34, 0.24, 0.16, 0.035), getMat('metalDark')); m.castShadow = true; g.add(m);
       const led = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.03), getMat('alarmRed')); led.position.set(0.09, 0.05, 0.09); g.add(led);
       const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 5), getMat('metal')); ant.position.set(-0.11, 0.2, 0); g.add(ant);
     } else if (kind === 'intel') {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9b27a, roughness: 0.8 })); m.castShadow = true; g.add(m);
+      const m = new THREE.Mesh(cBox(0.4, 0.3, 0.06, 0.012), new THREE.MeshStandardMaterial({ color: 0xc9b27a, roughness: 0.8 })); m.castShadow = true; g.add(m);
       const lab = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.065), getMat('alarmRed')); lab.position.set(0, 0.06, 0.005); g.add(lab);
     }
     // glow marker on ground
@@ -310,11 +414,11 @@ export class World {
     const panelCount = o.double ? 2 : 1; const pw = w / panelCount;
     for (let i = 0; i < panelCount; i++) {
       const pg = new THREE.Group();
-      const geo = boxGeo(axis === 'x' ? pw : thick, h, axis === 'x' ? thick : pw, 1.4);
+      const geo = chamferBoxGeo(axis === 'x' ? pw : thick, h, axis === 'x' ? thick : pw, 0.016, 1.4);
       const pm = new THREE.Mesh(geo, mat); pm.castShadow = true; pm.receiveShadow = true; pm.position.y = h / 2;
       pg.add(pm);
       // handle / window detail
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(axis === 'x' ? 0.16 : 0.16, 0.3, axis === 'x' ? 0.16 : 0.16), getMat('metal'));
+      const plate = new THREE.Mesh(cBox(0.16, 0.3, 0.16, 0.022), getMat('metal'));
       const dirSign = panelCount === 2 ? (i === 0 ? -1 : 1) : 1;
       plate.position.set(axis === 'x' ? -dirSign * (pw / 2 - 0.2) : 0, 1.15, axis === 'x' ? 0 : -dirSign * (pw / 2 - 0.2));
       pg.add(plate);
@@ -372,7 +476,7 @@ export class World {
   alarm(id, x, y, z, face = 'z+', opts = {}) {
     const g = new THREE.Group(); g.position.set(x, y, z);
     if (face === 'x+') g.rotation.y = Math.PI / 2; else if (face === 'x-') g.rotation.y = -Math.PI / 2; else if (face === 'z-') g.rotation.y = Math.PI;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.14), getMat('metalDark')); box.position.z = 0.07; box.castShadow = true; g.add(box);
+    const box = new THREE.Mesh(cBox(0.34, 0.46, 0.14, 0.024), getMat('metalDark')); box.position.z = 0.07; box.castShadow = true; g.add(box);
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, 6.283, 0, Math.PI / 2), getMat('alarmRed')); bell.rotation.x = Math.PI / 2; bell.position.set(0, 0.02, 0.15); g.add(bell);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 14), getMat('gold')); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.02, 0.13); g.add(ring);
     this.root.add(g);
@@ -385,8 +489,8 @@ export class World {
 
   camera(id, x, y, z, yaw = 0, opts = {}) {
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const mount = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), getMat('metalDark')); g.add(mount);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.46), getMat('metal')); body.position.set(0, -0.04, 0.18); body.castShadow = true; g.add(body);
+    const mount = new THREE.Mesh(cBox(0.16, 0.16, 0.16, 0.024), getMat('metalDark')); g.add(mount);
+    const body = new THREE.Mesh(cBox(0.26, 0.2, 0.46, 0.024), getMat('metal')); body.position.set(0, -0.04, 0.18); body.castShadow = true; g.add(body);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 10), getMat('black')); lens.rotation.x = Math.PI / 2; lens.position.set(0, -0.04, 0.44); g.add(lens);
     const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); led.position.set(0.08, 0.05, 0.42); g.add(led);
     g.rotation.y = yaw; this.root.add(g);
@@ -432,7 +536,7 @@ export class World {
   crate(x, z, y = 0, opts = {}) {
     const s = opts.size ?? 1.1, hh = opts.h ?? s;
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const mesh = new THREE.Mesh(boxGeo(s, hh, s, 1.2), getMat('crate')); mesh.position.y = hh / 2; mesh.castShadow = true; mesh.receiveShadow = true; if (opts.ry) mesh.rotation.y = opts.ry; g.add(mesh);
+    const mesh = new THREE.Mesh(chamferBoxGeo(s, hh, s, 0.045, 1.2), getMat('crate')); mesh.position.y = hh / 2; mesh.castShadow = true; mesh.receiveShadow = true; if (opts.ry) mesh.rotation.y = opts.ry; g.add(mesh);
     this.root.add(g);
     const solid = { minX: x - s / 2, maxX: x + s / 2, minY: y, maxY: y + hh, minZ: z - s / 2, maxZ: z + s / 2, tag: 'prop', enabled: true, mat: 'wood' };
     if (opts.solid !== false) this.solids.push(solid);
@@ -472,7 +576,7 @@ export class World {
 
   padlock(x, y, z, onBreak, opts = {}) {
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.1), getMat('gold')); body.castShadow = true; g.add(body);
+    const body = new THREE.Mesh(cBox(0.2, 0.22, 0.1, 0.024), getMat('gold')); body.castShadow = true; g.add(body);
     const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI), getMat('metal')); shackle.position.y = 0.11; g.add(shackle);
     this.root.add(g);
     const prop = { kind: 'padlock', pos: new THREE.Vector3(x, y, z), radius: 0.3, hp: opts.hp ?? 8, maxHp: opts.hp ?? 8, alive: true, mesh: g, label: 'padlock' };

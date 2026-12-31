@@ -19,7 +19,7 @@ export default async ({ goto, sleep, shot, page, ev }) => {
   // jets
   out.jets = await ev(() => {
     const g = window.__game; const w = g.world; const res = [];
-    g.player.equipSlot(1, true); // KF7
+    g.player.equipSlot(1, true); // Sokol 7
     for (const id of ['mig1', 'mig2']) {
       const j = w.props.find((p) => p.id === id);
       g.debugTeleport(j.pos.x + 1.5, 0.05, j.pos.z + 10.5, 0, 0);

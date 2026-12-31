@@ -18,6 +18,7 @@ export class Hud {
       compassStrip: $('compass-strip'), compassMarkers: $('compass-markers'),
       dv: $('damage-vignette'), ddirs: $('damage-dirs'), aware: $('awareness-layer'),
       titleCard: $('title-card'), tcAct: $('tc-act'), tcName: $('tc-name'), tcLoc: $('tc-loc'), tcDate: $('tc-date'),
+      tDet: $('touch-det'),
     };
     this.damageFlash = 0; this.hitT = 0; this.hintT = 0; this.subT = 0; this.bannerT = 0; this.titleT = 0;
     this.lastHealth = 100; this.lastArmor = 0; this.objSig = '';
@@ -154,7 +155,13 @@ export class Hud {
     }
     // mines hint
     const mines = g.mines ? g.mines.length : 0;
-    if (this.cache.mines !== mines) { this.cache.mines = mines; e.mineHint.textContent = mines > 0 ? `[G] DETONATE · ${mines} ARMED` : ''; e.mineHint.classList.toggle('show', mines > 0); }
+    if (this.cache.mines !== mines) {
+      this.cache.mines = mines;
+      const touch = !!(g.input && g.input.touch);
+      e.mineHint.textContent = mines > 0 ? `${touch ? '' : '[G] '}DETONATE · ${mines} ARMED` : '';
+      e.mineHint.classList.toggle('show', mines > 0);
+      if (e.tDet) e.tDet.classList.toggle('show', mines > 0);
+    }
     // alarm banner
     if (g.alarmState) {
       const on = g.alarmState.active;

@@ -8,10 +8,10 @@ export default {
   name: 'GOLDFINCH', location: 'La Cuna · Caldera of Isla Ceniza', date: '14 March 2001 · 07:40',
   music: 'cradle', surface: 'metal',
   briefM: `This is it. La Cuna — the cradle — is a steel platform slung across the caldera of Isla Ceniza, and at its heart sits GOLDFINCH's command core. Silas Kane is here in person, with his best people. So is Voss — the partner they called 006, the man who was already inside the dam in 1986.<br><br>Voss has sold GOLDFINCH to the highest bidder and means to walk away. We cannot reach him — not yet. But we can take his prize from him. Get across the gantry, put a burst into the core, and get off the cradle before it comes apart. When the core goes, the cradle will not last long. The lift on the arrival platform is your only way out.`,
-  briefQ: `PP7 and an RC-P90, with grenades and mines. Stay on the gantry and the deck — everything below is magma. Silas Kane wears heavy armour and carries an RC-P90; he is dangerous at any range, so break his line of sight with the core, the pylons and the sheds.<br><br>On Secret Agent clearance, kill Silas Kane. On 00 Agent, also destroy both uplink dishes at the north end of the deck. The GOLDFINCH core is volatile when hit — stand clear. Once it goes, a collapse timer starts: reach the lift on the arrival platform before it runs out.`,
+  briefQ: `FN 57 and a Velox PDW, with grenades and mines. Stay on the gantry and the deck — everything below is magma. Silas Kane wears heavy armour and carries an Velox PDW; he is dangerous at any range, so break his line of sight with the core, the pylons and the sheds.<br><br>On Secret Agent clearance, kill Silas Kane. On 00 Agent, also destroy both uplink dishes at the north end of the deck. The GOLDFINCH core is volatile when hit — stand clear. Once it goes, a collapse timer starts: reach the lift on the arrival platform before it runs out.`,
   tips: [
     'Cross the gantry from the arrival platform to the cradle deck. The lift back out is on the arrival platform behind you.',
-    'Silas Kane (armoured, RC-P90) guards the core. Use the core, the pylons and the two sheds for cover.',
+    'Silas Kane (armoured, Velox PDW) guards the core. Use the core, the pylons and the two sheds for cover.',
     'The GOLDFINCH core is the big machine at the centre of the deck. Stand well back when you shoot it — the blast is large.',
     'Both uplink dishes sit at the north end of the deck, left and right.',
     'Shooting the core starts a collapse countdown. Run for the lift on the arrival platform at once.'
@@ -135,7 +135,7 @@ export default {
       }
       if (!col.warned30 && col.left <= 30) { col.warned30 = true; g.hud.toast('30 seconds!', 'warn'); g.audio.sfx('beep'); }
       if (!col.warned10 && col.left <= 10) { col.warned10 = true; g.hud.toast('10 seconds — MOVE!', 'warn'); g.audio.sfx('beep'); g.audio.sfx('beep', { delay: 0.15 }); }
-      if (col.left <= 0) { col.on = false; if (g.phase === 'playing' && !g.ending) g.fail('CRADLE COLLAPSED', 'Agent Wren went down with the cradle. GOLDFINCH is lost — for now.'); }
+      if (col.left <= 0) { col.on = false; if (g.phase === 'playing' && !g.ending) g.fail('CRADLE COLLAPSED', 'Agent Crow went down with the cradle. GOLDFINCH is lost — for now.'); }
     });
     w.ext(CX - 4.6, CZ - 4.6, CX + 4.6, CZ + 4.6, -0.02, 0.02, 'hazard', { solid: false, cast: false }).visible = false;
 
@@ -198,7 +198,7 @@ export default {
     w.lamp(-2.2, 3.9, -24.4, { color: 0xffcf6a, intensity: 18, dist: 14, fixture: 'none', lightY: 3.4 });
     w.lamp(2.2, 3.9, -24.4, { color: 0xffcf6a, intensity: 18, dist: 14, fixture: 'none', lightY: 3.4 });
     const voss = g.spawnEnemy({ type: 'voss', x: 0, z: -22.8, y: 0.3, yaw: Math.PI, group: 'cradle', name: 'Voss' });
-    w.trigger(-17, -23, 17, -15, 0.2, 5, () => { g.hud.subtitle('Voss: You should have stayed dead, Wren. GOLDFINCH is already sold.', 3.4); }, { id: 'voss-1' });
+    w.trigger(-17, -23, 17, -15, 0.2, 5, () => { g.hud.subtitle('Voss: You should have stayed dead, Crow. GOLDFINCH is already sold.', 3.4); }, { id: 'voss-1' });
     w.trigger(-17, -26, 17, -20.6, 0.2, 5, () => { g.hud.subtitle('Voss: Shoot me and you only prove my point. You are always early.', 3.2); }, { id: 'voss-2' });
 
     // ---------- deck clutter & pickups ----------
@@ -225,7 +225,7 @@ export default {
     E('guard', 5.4, -14.6, { patrol: [[5.2, -14.4], [10.4, -9.0]] });
     E('scientist', 13.6, -12.6, { yaw: Math.PI / 2 });
     E('scientist', 14.8, -15.8, { yaw: 0.6 });
-    const kane = g.spawnEnemy({ type: 'boss', x: 6.0, z: -2.0, y: 0, yaw: Math.PI, group: 'cradle', tag: 'kane', name: 'Silas Kane', hp: 520, sightRange: 36, bark: ['MI6 sent a lamplighter? How quaint.', 'Every bird has a cage, Wren. Even yours.', 'I built MERIDIAN while you were still learning to tie a tie.'], patrol: [[6.0, -2.0], [-6.0, -1.6], [-5.2, -13.6], [5.2, -13.2]] });
+    const kane = g.spawnEnemy({ type: 'boss', x: 6.0, z: -2.0, y: 0, yaw: Math.PI, group: 'cradle', tag: 'kane', name: 'Silas Kane', hp: 520, sightRange: 36, bark: ['MI6 sent a lamplighter? How quaint.', 'Every bird has a cage, Crow. Even yours.', 'I built MERIDIAN while you were still learning to tie a tie.'], patrol: [[6.0, -2.0], [-6.0, -1.6], [-5.2, -13.6], [5.2, -13.2]] });
     if (D >= 1) {
       E('heavy', -0.8, 17.4, { yaw: Math.PI, stationary: true, weapon: 'zmg', hp: 200, name: 'Gantry heavy' });
       E('officer', 5.0, -19.6, { patrol: [[4.8, -19.4], [-4.8, -20.4]], weapon: 'dd44' });

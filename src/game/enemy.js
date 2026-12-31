@@ -25,7 +25,7 @@ const TYPE_DEFAULTS = {
   hostage:  { char: 'hostage', gun: null, hp: 40, hostile: false, civilian: true, speed: 3.2, dropGun: null, hostage: true, bark: ['Thank you! God bless you!', 'Over here — quickly!'] },
   ally:     { char: 'ally', gun: null, hp: 999, hostile: false, invulnerable: true, speed: 2.2, dropGun: null, weaponKind: 'rifle' },
   voss:     { char: 'voss', gun: null, hp: 999, hostile: false, invulnerable: true, speed: 2.1, dropGun: null, weaponKind: null },
-  boss:     { char: 'boss', gun: 'rcp90', hp: 420, hostile: true, invulnerable: false, armored: true, speed: 2.6, dropGun: 'rcp90', boss: true, bark: ['You are in my way, Wren.', 'No one leaves this island alive!'] },
+  boss:     { char: 'boss', gun: 'rcp90', hp: 420, hostile: true, invulnerable: false, armored: true, speed: 2.6, dropGun: 'rcp90', boss: true, bark: ['You are in my way, Crow.', 'No one leaves this island alive!'] },
 };
 
 const HP_MUL = [0.85, 1.0, 1.18];
@@ -71,7 +71,7 @@ export class Enemy {
     this.facingLock = def.facingLock ?? false;
     this.hittable = def.hittable !== false;
     this.cowerPose = 0;
-    this.char = new Character(def.char || td.char, { palette: def.palette, weaponKind: def.weaponKind ?? (this.gun ? this.gun.weaponKind : (td.weaponKind ?? null)), scale: def.scale, name: def.name, tag: def.tag, id: def.id, variant: def.variant });
+    this.char = new Character(def.char || td.char, { palette: def.palette, gunId: this.gun ? this.gunId : null, weaponKind: def.weaponKind ?? (this.gun ? this.gun.weaponKind : (td.weaponKind ?? null)), scale: def.scale, name: def.name, tag: def.tag, id: def.id, variant: def.variant });
     this.scale = this.char.scale;
     this.mesh = this.char.group; this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.yaw + Math.PI;
     game.scene.add(this.mesh);
@@ -141,6 +141,8 @@ export class Enemy {
       const amt = Math.round((wdef.clip || 8) * 1.35);
       g.world.pickup('weapon', this.dropGun, this.pos.x, this.pos.y + 0.1, this.pos.z, { ammo: amt, scale: 0.9 });
     }
+    // hand the current pose to the ragdoll: the shot direction and the body's own velocity kick it over
+    if (this.char.startRagdoll) this.char.startRagdoll({ dir: fallDir, part: info.part, vel: new THREE.Vector3(this.hvel.x, 0, this.hvel.z), strength: info.source === 'explosion' ? 3.6 : info.source === 'tank' || info.source === 'barrel' ? 3.2 : (info.part === 'head' ? 2.4 : 2.0) }, g.world);
     if (info.part === 'head') g.stats.headshots++;
     if (this.hostile) g.stats.kills++;
     if (this.boss) g.onBossDown(this);
@@ -229,7 +231,7 @@ export class Enemy {
   // ---------- main update ----------
   update(dt) {
     const g = this.game, player = g.player, w = g.world;
-    if (!this.alive) { this.deadT += dt; this.char.animate(dt, { dead: true }); return; }
+    if (!this.alive) { this.deadT += dt; this.char.updateDead(dt, g.world); return; }
     if (g.testNoAI) { this.char.animate(dt, { idle: true }); return; }
     if (this.hitFlash > 0) this.hitFlash -= dt;
     this.stateT += dt;

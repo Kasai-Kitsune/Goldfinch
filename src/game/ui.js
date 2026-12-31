@@ -33,6 +33,19 @@ const CONTROLS = [
   [['Tab'], 'Open the Q-Watch: pause, objectives, arsenal, briefing, options'],
 ];
 
+// On-screen controls shown automatically on phones and tablets (see src/engine/input.js).
+const CONTROLS_TOUCH = [
+  [['Left stick'], 'Move — push to the rim while moving forward to sprint'],
+  [['Drag right side'], 'Look and aim'],
+  [['FIRE'], 'Fire the current weapon or gadget'],
+  [['AIM'], 'Hold to aim down sights — scope on the sniper rifle'],
+  [['USE'], 'Hold to interact: doors, decoders, terminals, hostages, pickups of interest'],
+  [['RELOAD', 'SWITCH', 'CROUCH', 'JUMP'], 'Reload, cycle weapons, toggle crouch, jump'],
+  [['DET'], 'Detonate all armed remote mines — appears once a mine is placed'],
+  [['❚❚'], 'Open the Q-Watch: pause, objectives, arsenal, briefing, options'],
+];
+const controlsRows = (list) => list.map(([ks, d]) => `<dt>${ks.map((k) => `<span class="kbd">${k}</span>`).join('')}</dt><dd>${d}</dd>`).join('');
+
 export class UI {
   constructor(game) {
     this.game = game;
@@ -60,7 +73,7 @@ export class UI {
       <div class="load-title">GOLD<span>FINCH</span></div>
       <div class="load-sub" id="load-sub">Initialising secure uplink…</div>
       <button class="btn gold load-btn hidden" id="load-enter">Enter operation</button>
-      <div class="load-note">Headphones recommended. Keyboard and mouse required. Click anywhere in game to capture the mouse.</div>`;
+      <div class="load-note">Headphones recommended. Play with a keyboard and mouse, or with the on-screen touch controls on a phone or tablet.</div>`;
     s.classList.remove('hidden');
   }
   loadingReady(onEnter) {
@@ -99,7 +112,7 @@ export class UI {
         </div>
         <footer class="menu-foot">
           <div class="menu-progress">CLEARANCE <b>${done}/${total}</b> &nbsp;·&nbsp; ${next ? `NEXT: <b>${esc(next.label)}</b>` : '<b>Operation complete</b>'}</div>
-          <span class="tag">Agent 07 · Wren · “For King and country”</span>
+          <span class="tag">Agent 07 · Crow · “For King and country”</span>
         </footer>
       </div>`;
     $('screen-menu').querySelectorAll('.menu-btn').forEach((b) => {
@@ -297,7 +310,7 @@ export class UI {
         <div class="watch-actions">
           <button class="btn gold" id="watch-resume">Resume mission</button>
           <button class="btn red" id="watch-abort">Abort mission</button>
-          <span class="w-hint">[TAB] resume · mouse is free while paused</span>
+          <span class="w-hint">${g.input && g.input.touch ? 'Tap Resume to return to the mission' : '[TAB] resume · mouse is free while paused'}</span>
         </div>
       </div>
     </div>`;
@@ -306,7 +319,7 @@ export class UI {
     $('watch-abort').onclick = () => { audio.sfx('ui_back'); g.abortToSelect(); };
     this.renderWatchTab();
     this.updateWatchFace();
-    const av = $('wf-avatar'); if (av) { this.avatar = new WatchAvatar(av, 'wren'); }
+    const av = $('wf-avatar'); if (av) { this.avatar = new WatchAvatar(av, 'crow'); }
     if (this._watchTimer) clearInterval(this._watchTimer);
     this._watchTimer = setInterval(() => this.updateWatchFace(), 500);
   }
@@ -362,7 +375,8 @@ export class UI {
         <h4 style="margin-top:16px">Q Branch — Equipment</h4><p class="brief-text" style="font-size:16px">${m.briefQ}</p>
         <h4 style="margin-top:16px">Field notes</h4><ul class="tips" style="margin-top:8px">${(m.tips || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
     } else if (tab === 'controls') {
-      panel.innerHTML = `<h4>Field controls</h4><dl class="keys">${CONTROLS.map(([ks, d]) => `<dt>${ks.map((k) => `<span class="kbd">${k}</span>`).join('')}</dt><dd>${d}</dd>`).join('')}</dl>`;
+      panel.innerHTML = `<h4>Field controls — keyboard &amp; mouse</h4><dl class="keys">${controlsRows(CONTROLS)}</dl>
+        <h4 style="margin-top:16px">Touch controls — phones &amp; tablets</h4><dl class="keys">${controlsRows(CONTROLS_TOUCH)}</dl>`;
     } else if (tab === 'options') {
       this.buildOptions(panel);
     }
@@ -416,7 +430,8 @@ export class UI {
       <div class="manual-head"><div><div class="eyebrow">Agent handbook · 07</div><h2>FIELD MANUAL</h2></div><button class="btn-ghost" id="manual-back">← Main menu</button></div>
       <div class="manual-grid">
         <div>
-          <section><h4>Controls</h4><dl class="keys">${CONTROLS.map(([ks, d]) => `<dt>${ks.map((k) => `<span class="kbd">${k}</span>`).join('')}</dt><dd>${d}</dd>`).join('')}</dl></section>
+          <section><h4>Controls — keyboard &amp; mouse</h4><dl class="keys">${controlsRows(CONTROLS)}</dl></section>
+          <section><h4>Touch controls — phones &amp; tablets</h4><dl class="keys">${controlsRows(CONTROLS_TOUCH)}</dl></section>
           <section><h4>Clearances</h4>
             <p><b>Agent</b> — core objectives only. Guards are slower to notice you and take more hits before they fall. Use this to learn each site.</p>
             <p><b>Secret Agent</b> — extra objectives become active, sentries spot you faster and shoot straighter. Body armour is rarer.</p>
@@ -425,7 +440,7 @@ export class UI {
         </div>
         <div>
           <section><h4>Tradecraft</h4>
-            <p><b>Silence beats speed.</b> The silenced PP7 only carries a few metres. A rifle shot can be heard across a yard. Guards investigate noises, gather in groups, and run for the alarm box.</p>
+            <p><b>Silence beats speed.</b> The silenced FN 57 only carries a few metres. A rifle shot can be heard across a yard. Guards investigate noises, gather in groups, and run for the alarm box.</p>
             <p><b>Read the markers.</b> A gold <b>?</b> above a guard means he is suspicious. A red <b>!</b> means he has seen you. If an officer reaches an alarm you will hear it — and reinforcements will come until the alarm timer runs out.</p>
             <p><b>Headshots matter.</b> Gold hit markers mean a headshot. Aimed shots are tighter than hip-fire; crouching steadies your aim and lets you move quietly.</p>
             <p><b>Use the kit.</b> Remote mines stick to anything and detonate together with <span class="kbd">G</span>. The door decoder, covert modem and camera are fired with left click when near their target. Read the objective letters — some tasks fail the mission if done wrongly.</p>
@@ -446,9 +461,9 @@ export class UI {
       <div class="credit-block">
         <h3>GOLDFINCH</h3>
         <p>A browser-built spy campaign shooter made as an original homage to the mission-based 3D shooters of the late nineties — above all <b>GoldenEye 007</b> (Rare, Nintendo 64, 1997) and its handheld remake <b>GoldenEye 007</b> (n-Space, Nintendo DS/DSi, 2010).</p>
-        <p>The world, weapons, textures and sound effects in this game are generated from code. Enemy and NPC bodies are skinned characters built offline with Google's GNM body model (Generative aNthropometric Model, Apache License 2.0) and dressed with procedural clothing, helmets, goggles, masks and gear; Wren's body comes from the uploaded player mesh and appears on the Q-Watch. The music is an original score of eighteen cues written for GOLDFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
+        <p>The world, weapons, textures and sound effects in this game are generated from code. Enemy and NPC bodies are skinned characters built offline with Google's GNM body model (Generative aNthropometric Model, Apache License 2.0) and dressed with procedural clothing, helmets, goggles, masks and gear; Crow's body is the rigged player mesh, re-posed for the game rig and shown on the Q-Watch. The music is an original score of eighteen cues written for GOLDFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
         <p class="small">ENGINE — three.js r170 · WebGL 2 · Vite<br>BODY MODEL — GNM (Generative aNthropometric Model) by Google, Apache License 2.0 · github.com/google/GNM<br>ART — procedural canvas textures, GNM-built skinned characters and gear, primitive-built world and view models<br>AUDIO — WebAudio sound effects · original score: Goldfinch, Eyes Only, Byeloye More, Quiet Plant, Scramble, White Static, Sub-level Two, MV Kestrel, Ceniza, Sub-level Four, The Cradle, The Keyholder, The Philanthropist, Final Descent, Alarm Raised, Operation Complete, Operation Compromised, Extraction<br>TYPEFACES — Bebas Neue, Barlow Semi Condensed, Share Tech Mono<br>DESIGN — nine missions across three acts, three clearances each, three objective tiers</p>
-        <p class="small">“For England, Wren.” — M</p>
+        <p class="small">“For England, Crow.” — M</p>
       </div>
     </div>`;
     $('credits-back').onclick = () => { audio.sfx('ui_back'); this.showMenu('main'); };
