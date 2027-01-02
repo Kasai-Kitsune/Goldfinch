@@ -46,7 +46,7 @@ export class Hud {
 
   setPrompt(text, holdFrac) {
     const e = this.el;
-    if (!text) { e.prompt.classList.remove('show'); this._prompt = null; return; }
+    if (!text) { e.prompt.classList.remove('show', 'holding'); e.promptBar.style.width = '0%'; this._prompt = null; return; }
     if (this._prompt !== text) { e.promptText.textContent = text; this._prompt = text; }
     e.prompt.classList.add('show');
     if (holdFrac != null) { e.promptBar.style.width = `${Math.min(100, Math.max(0, holdFrac * 100))}%`; e.prompt.classList.add('holding'); }

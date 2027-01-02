@@ -1,7 +1,7 @@
 {
-  "name": "goldfinch",
+  "name": "silverfinch",
   "version": "1.0.0",
-  "description": "GOLDFINCH — a 3D spy campaign shooter in the lineage of GoldenEye 007",
+  "description": "SILVERFINCH — a 3D spy campaign shooter in the lineage of GoldenEye 007",
   "private": true,
   "type": "module",
   "scripts": {

@@ -10,6 +10,7 @@ import { WEAPONS } from './weapons.js';
 import { getMat } from '../engine/textures.js';
 import { LEVELS, LEVEL_ORDER } from '../levels/index.js';
 import { DIFF_NAMES } from './ui.js';
+import { earnedBadges } from './badges.js';
 
 const SAVE_KEY = 'goldfinch.save.v2';
 const DEFAULT_SETTINGS = { sens: 1.0, fov: 75, master: 0.8, music: 0.55, sfx: 0.85, autoAim: true, invertY: false, quality: 'high' };
@@ -42,7 +43,7 @@ export class Game {
     this._bindInput();
   }
 
-  freshStats() { return { shots: 0, hits: 0, kills: 0, headshots: 0, damageTaken: 0, damageDealt: 0 }; }
+  freshStats() { return { shots: 0, hits: 0, kills: 0, headshots: 0, damageTaken: 0, damageDealt: 0, surrenders: 0, surrenderedKills: 0, alarms: 0 }; }
   setHud(hud, ui) { this.hud = hud; this.ui = ui; }
 
   // ---------- persistence ----------
@@ -73,7 +74,7 @@ export class Game {
       if (!this.bestFor(id)[d]) return { id, diff: d, label: `${this.levels[id].name} · ${DIFF_NAMES[d]}` };
     }
     const id = this.levelOrder[this.levelOrder.length - 1];
-    return { id, diff: 2, label: `${this.levels[id].name} · 00 AGENT` };
+    return { id, diff: 2, label: `${this.levels[id].name} · ${DIFF_NAMES[2]}` };
   }
   resetProgress() { this.progress = { missions: {} }; this.persist(); }
 
@@ -162,7 +163,7 @@ export class Game {
     this.phase = 'playing'; this.player.frozen = false;
     this.hud.hideTitleCard(); document.getElementById('app').classList.remove('cinema');
     this.player.syncCamera(0); input.lock();
-    if (!this._startHintShown) { this._startHintShown = true; this.hud.hint(input.touch ? 'Left stick: move · drag right side: look · FIRE / AIM / USE' : 'WASD move · Mouse look · LMB fire · F interact · Tab Q-Watch', 6); }
+    if (!this._startHintShown) { this._startHintShown = true; this.hud.hint(input.touch ? 'Left stick: move · drag right side: look · FIRE / AIM / USE' : 'WASD move · Mouse look · LMB fire · F interact · Tab Ops Watch', 6); }
   }
   abortToSelect() {
     this.paused = false; this.ending = false; this._ignoreUnlock = true; input.unlock();
@@ -204,8 +205,13 @@ export class Game {
     this.ending = true; this.phase = 'ending'; this.endingKind = 'success'; this.endingT = 0; this.endingDelay = 1.7;
     this.player.frozen = true; this.hud.setPrompt(null, null); this.hud.setScope(false);
     const acc = this.stats.shots > 0 ? this.stats.hits / this.stats.shots : 0;
-    const res = { levelId: this.levelId, diff: this.difficulty, time: this.elapsed, kills: this.stats.kills, headshots: this.stats.headshots, accuracy: acc, shots: this.stats.shots, hits: this.stats.hits, damageTaken: this.stats.damageTaken, objectives: this.objectives.map((o) => ({ ...o })), newBest: false, music: this.meta.music };
+    const earned = earnedBadges(this.stats);
+    const res = { levelId: this.levelId, diff: this.difficulty, time: this.elapsed, kills: this.stats.kills, headshots: this.stats.headshots, accuracy: acc, shots: this.stats.shots, hits: this.stats.hits, damageTaken: this.stats.damageTaken, badges: earned, collected: [], objectives: this.objectives.map((o) => ({ ...o })), newBest: false, music: this.meta.music };
     const rec = this.progress.missions[this.levelId] || (this.progress.missions[this.levelId] = { best: {} });
+    rec.badges = rec.badges || {};
+    res.newBadges = earned.filter((id) => !rec.badges[id]);
+    for (const id of earned) rec.badges[id] = true;
+    res.collected = Object.keys(rec.badges);
     const prev = rec.best[this.difficulty];
     if (!prev || res.time < prev.time) {
       rec.best[this.difficulty] = { time: res.time, kills: res.kills, accuracy: acc, headshots: res.headshots };
@@ -261,6 +267,7 @@ export class Game {
     if (this.alarmState.active) return;
     const g = this;
     this.alarmState = { active: true, t: [30, 32, 34][this.difficulty], wave: 0, w1: false, w2: false };
+    this.stats.alarms++;
     audio.sfx('alarm', { beeps: 4, vol: 0.9 });
     audio.setCue('alarm');
     this.hud.flashBanner('ALARM RAISED', 'Reinforcements inbound — stay sharp', 'failed');

@@ -1,14 +1,15 @@
-// DOM user interface: loading, menu, mission select, briefing, debrief, Q-Watch, manual, options.
+// DOM user interface: loading, menu, mission select, briefing, debrief, Ops Watch, manual, options.
 import { WEAPONS, GADGET_INFO } from './weapons.js';
 import { audio } from '../engine/audio.js';
 import { WatchAvatar } from './avatar.js';
+import { BADGES } from './badges.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['screen-loading', 'screen-menu', 'screen-briefing', 'screen-debrief', 'screen-failed', 'screen-watch', 'screen-manual', 'screen-credits', 'screen-options'];
-export const DIFF_NAMES = ['AGENT', 'SECRET AGENT', '00 AGENT'];
-export const DIFF_SHORT = ['AGENT', 'S.AGENT', '00 AGENT'];
+export const DIFF_NAMES = ['AGENT', 'CASE OFFICER', 'DEEP COVER'];
+export const DIFF_SHORT = ['AGENT', 'OFFICER', 'DEEP COVER'];
 const DIFF_DESC = ['Forgiving enemies. Core objectives only.', 'Sharper guards. Extra objectives and fewer supplies.', 'Lethal, accurate enemies. Every objective active.'];
-const DIFF_TAGS = ['ALL CLEARANCES', 'SECRET AGENT +', '00 AGENT ONLY'];
+const DIFF_TAGS = ['ALL CLEARANCES', 'CASE OFFICER +', 'DEEP COVER ONLY'];
 
 export function fmtTime(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
@@ -30,7 +31,7 @@ const CONTROLS = [
   [['G'], 'Detonate all armed remote mines'],
   [['1 – 9', 'Wheel'], 'Switch weapon or gadget'],
   [['Space'], 'Jump'],
-  [['Tab'], 'Open the Q-Watch: pause, objectives, arsenal, briefing, options'],
+  [['Tab'], 'Open the Ops Watch: pause, objectives, arsenal, briefing, options'],
 ];
 
 // On-screen controls shown automatically on phones and tablets (see src/engine/input.js).
@@ -42,7 +43,7 @@ const CONTROLS_TOUCH = [
   [['USE'], 'Hold to interact: doors, decoders, terminals, hostages, pickups of interest'],
   [['RELOAD', 'SWITCH', 'CROUCH', 'JUMP'], 'Reload, cycle weapons, toggle crouch, jump'],
   [['DET'], 'Detonate all armed remote mines — appears once a mine is placed'],
-  [['❚❚'], 'Open the Q-Watch: pause, objectives, arsenal, briefing, options'],
+  [['❚❚'], 'Open the Ops Watch: pause, objectives, arsenal, briefing, options'],
 ];
 const controlsRows = (list) => list.map(([ks, d]) => `<dt>${ks.map((k) => `<span class="kbd">${k}</span>`).join('')}</dt><dd>${d}</dd>`).join('');
 
@@ -70,14 +71,14 @@ export class UI {
     this.hideAll();
     const s = $('screen-loading');
     s.innerHTML = `<div class="load-mark"></div>
-      <div class="load-title">GOLD<span>FINCH</span></div>
+      <div class="load-title">SILVER<span>FINCH</span></div>
       <div class="load-sub" id="load-sub">Initialising secure uplink…</div>
       <button class="btn gold load-btn hidden" id="load-enter">Enter operation</button>
       <div class="load-note">Headphones recommended. Play with a keyboard and mouse, or with the on-screen touch controls on a phone or tablet.</div>`;
     s.classList.remove('hidden');
   }
   loadingReady(onEnter) {
-    $('load-sub').textContent = 'Uplink established · MI6 secure channel';
+    $('load-sub').textContent = 'Uplink established · CIA secure channel';
     const b = $('load-enter'); b.classList.remove('hidden');
     b.onclick = () => { audio.init(); audio.resume(); onEnter(); };
   }
@@ -94,12 +95,12 @@ export class UI {
     $('screen-menu').innerHTML = `
       <div class="menu">
         <header class="menu-top">
-          <span class="tag">MI6 · Directorate of Operations</span>
+          <span class="tag">CIA · Directorate of Operations</span>
           <span class="tag right">File 07 / GOLDFINCH / Eyes only</span>
         </header>
         <div class="menu-main">
           <div class="menu-eyebrow"><span class="line"></span> Classified field operation</div>
-          <h1 class="logo">GOLD<span>FINCH</span></h1>
+          <h1 class="logo">SILVER<span>FINCH</span></h1>
           <div class="logo-sub">A spy shooter in the GoldenEye tradition</div>
           <p class="tagline">The satellite is called GOLDFINCH. Only one agent can clip its wings.</p>
           <nav class="menu-nav">
@@ -112,7 +113,7 @@ export class UI {
         </div>
         <footer class="menu-foot">
           <div class="menu-progress">CLEARANCE <b>${done}/${total}</b> &nbsp;·&nbsp; ${next ? `NEXT: <b>${esc(next.label)}</b>` : '<b>Operation complete</b>'}</div>
-          <span class="tag">Agent 07 · Crow · “For King and country”</span>
+          <span class="tag">Agent Crow · Case 07 · “Deniable”</span>
         </footer>
       </div>`;
     $('screen-menu').querySelectorAll('.menu-btn').forEach((b) => {
@@ -205,8 +206,8 @@ export class UI {
       </div>
       <div class="brief-grid">
         <div class="brief-left">
-          <section><h4>M — Mission briefing</h4><p class="brief-text">${m.briefM}</p></section>
-          <section><h4>Q Branch — Equipment</h4><p class="brief-text">${m.briefQ}</p><div class="chips">${weapons}${items}</div></section>
+          <section><h4>Deputy Director — Mission briefing</h4><p class="brief-text">${m.briefM}</p></section>
+          <section><h4>Technical Services — Equipment</h4><p class="brief-text">${m.briefQ}</p><div class="chips">${weapons}${items}</div></section>
           <section><h4>Field notes</h4><ul class="tips">${(m.tips || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>
         </div>
         <div class="brief-right">
@@ -230,6 +231,14 @@ export class UI {
     this.show('screen-debrief');
     const acc = res.shots > 0 ? Math.round((res.hits / res.shots) * 100) : 0;
     const objs = res.objectives.map((o) => `<span class="robj ${o.state}"><span class="m">${o.state === 'done' ? '●' : o.state === 'failed' ? '×' : '○'}</span>${o.id} · ${esc(o.text)}</span>`).join('');
+    const earned = res.badges || [];
+    const collected = res.collected || earned;
+    const fresh = res.newBadges || earned;
+    const badgesHtml = BADGES.map((b) => {
+      const got = collected.includes(b.id);
+      return `<span class="rbadge ${got ? 'earned' : 'locked'}${fresh.includes(b.id) ? ' new' : ''}"><span class="rb-ico">${got ? '★' : '☆'}</span><span class="rb-text"><span class="rb-name">${esc(b.name)}</span><span class="rb-desc">${esc(b.desc)}</span></span></span>`;
+    }).join('');
+    const badgeCount = BADGES.filter((b) => collected.includes(b.id)).length;
     const hasNext = g.nextMissionFrom(res.levelId);
     $('screen-debrief').innerHTML = `<div class="result success">
       <div class="stamp-big">MISSION COMPLETE</div>
@@ -241,6 +250,10 @@ export class UI {
         <div class="rstat"><div class="v">${res.kills}</div><div class="k">Hostiles down</div></div>
         <div class="rstat"><div class="v">${res.headshots}</div><div class="k">Headshots</div></div>
         <div class="rstat"><div class="v">${Math.round(res.damageTaken)}</div><div class="k">Damage taken</div></div>
+      </div>
+      <div class="result-badges">
+        <div class="rb-head">TRACKER BADGES · ${badgeCount}/${BADGES.length}</div>
+        <div class="rb-list">${badgesHtml}</div>
       </div>
       <div class="result-objs">${objs}</div>
       <div class="result-actions">
@@ -273,7 +286,7 @@ export class UI {
     $('fail-select').onclick = () => { audio.sfx('ui_back'); g.abortToSelect(); };
   }
 
-  // ---------- Q-Watch ----------
+  // ---------- Ops Watch ----------
   showWatch(tab = 'status') {
     const g = this.game;
     this.watchTab = tab;
@@ -289,18 +302,18 @@ export class UI {
               <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/>
               <circle id="wf-aa" cx="100" cy="100" r="82" fill="none" stroke="#7cc4e6" stroke-width="4" stroke-linecap="round" stroke-dasharray="515" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
             </svg>
-            <div class="wf-top"><span>Q-Branch</span><span>Q-Watch Mk IV</span></div>
+            <div class="wf-top"><span>Technical Services</span><span>Ops Watch Mk IV</span></div>
             <div class="wf-time" id="wf-clock">--:--:--</div>
             <div class="wf-sub">Mission clock <b id="wf-mclock">00:00</b></div>
             <div class="wf-status">PAUSED</div>
             <div class="wf-vitals"><span>VIT <b id="wf-vit">100</b></span><span>ARM <b id="wf-arm">0</b></span></div>
           </div>
         </div>
-        <div class="wf-sub" style="letter-spacing:.26em;color:rgba(239,230,207,.5)">Q-BRANCH · PROPERTY OF MI6 · DO NOT LOSE</div>
+        <div class="wf-sub" style="letter-spacing:.26em;color:rgba(239,230,207,.5)">CIA TECHNICAL SERVICES · PROPERTY OF THE AGENCY · DO NOT LOSE</div>
       </div>
       <div class="watch-right">
         <div class="watch-head">
-          <div class="eyebrow">Q-Watch // Mission control</div>
+          <div class="eyebrow">Ops Watch // Mission control</div>
           <h2>${esc(g.meta.name)} — ${DIFF_NAMES[g.difficulty]}</h2>
         </div>
         <div class="tabs" id="watch-tabs">
@@ -371,8 +384,8 @@ export class UI {
         ${keys ? `<h4 style="margin-top:16px">Documents &amp; keys</h4><div class="chips">${keys}</div>` : ''}
         <p class="brief-text" style="font-size:15px;margin-top:14px;color:rgba(239,230,207,.6)">Switch weapons with 1–9 or the mouse wheel once you resume. Pick up weapons and ammunition from fallen enemies and crates.</p>`;
     } else if (tab === 'briefing') {
-      panel.innerHTML = `<h4>M — Mission briefing</h4><p class="brief-text" style="font-size:16px">${m.briefM}</p>
-        <h4 style="margin-top:16px">Q Branch — Equipment</h4><p class="brief-text" style="font-size:16px">${m.briefQ}</p>
+      panel.innerHTML = `<h4>Deputy Director — Mission briefing</h4><p class="brief-text" style="font-size:16px">${m.briefM}</p>
+        <h4 style="margin-top:16px">Technical Services — Equipment</h4><p class="brief-text" style="font-size:16px">${m.briefQ}</p>
         <h4 style="margin-top:16px">Field notes</h4><ul class="tips" style="margin-top:8px">${(m.tips || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
     } else if (tab === 'controls') {
       panel.innerHTML = `<h4>Field controls — keyboard &amp; mouse</h4><dl class="keys">${controlsRows(CONTROLS)}</dl>
@@ -417,7 +430,7 @@ export class UI {
   showOptions(backTo = 'menu') {
     this.optionsBack = backTo;
     this.show('screen-options');
-    $('screen-options').innerHTML = `<div class="manual options-screen"><div class="manual-head"><div><div class="eyebrow">Q-Branch configuration</div><h2>OPTIONS</h2></div><button class="btn-ghost" id="opt-back">← Main menu</button></div><div style="max-width:760px;margin-top:18px" id="opt-container"></div></div>`;
+    $('screen-options').innerHTML = `<div class="manual options-screen"><div class="manual-head"><div><div class="eyebrow">Technical Services configuration</div><h2>OPTIONS</h2></div><button class="btn-ghost" id="opt-back">← Main menu</button></div><div style="max-width:760px;margin-top:18px" id="opt-container"></div></div>`;
     this.buildOptions($('opt-container'));
     $('opt-back').onclick = () => { audio.sfx('ui_back'); this.showMenu('menu'); };
   }
@@ -427,15 +440,15 @@ export class UI {
     this.manualBack = back;
     this.show('screen-manual');
     $('screen-manual').innerHTML = `<div class="manual">
-      <div class="manual-head"><div><div class="eyebrow">Agent handbook · 07</div><h2>FIELD MANUAL</h2></div><button class="btn-ghost" id="manual-back">← Main menu</button></div>
+      <div class="manual-head"><div><div class="eyebrow">Agent handbook · Crow</div><h2>FIELD MANUAL</h2></div><button class="btn-ghost" id="manual-back">← Main menu</button></div>
       <div class="manual-grid">
         <div>
           <section><h4>Controls — keyboard &amp; mouse</h4><dl class="keys">${controlsRows(CONTROLS)}</dl></section>
           <section><h4>Touch controls — phones &amp; tablets</h4><dl class="keys">${controlsRows(CONTROLS_TOUCH)}</dl></section>
           <section><h4>Clearances</h4>
             <p><b>Agent</b> — core objectives only. Guards are slower to notice you and take more hits before they fall. Use this to learn each site.</p>
-            <p><b>Secret Agent</b> — extra objectives become active, sentries spot you faster and shoot straighter. Body armour is rarer.</p>
-            <p><b>00 Agent</b> — every objective is live. Enemies have more health, react in a heartbeat and hit hard. Silenced headshots and alarm control matter.</p>
+            <p><b>Case Officer</b> — extra objectives become active, sentries spot you faster and shoot straighter. Body armour is rarer.</p>
+            <p><b>Deep Cover</b> — every objective is live. Enemies have more health, react in a heartbeat and hit hard. Silenced headshots and alarm control matter.</p>
           </section>
         </div>
         <div>
@@ -445,7 +458,7 @@ export class UI {
             <p><b>Headshots matter.</b> Gold hit markers mean a headshot. Aimed shots are tighter than hip-fire; crouching steadies your aim and lets you move quietly.</p>
             <p><b>Use the kit.</b> Remote mines stick to anything and detonate together with <span class="kbd">G</span>. The door decoder, covert modem and camera are fired with left click when near their target. Read the objective letters — some tasks fail the mission if done wrongly.</p>
             <p><b>No regeneration.</b> Health and armour do not come back on their own. Armour absorbs most damage; medkits and vests are hidden in optional rooms and on crates.</p>
-            <p><b>Pause with the Q-Watch.</b> Objectives, inventory, briefing and options are all on your wrist. The mission clock keeps running only while you play.</p>
+            <p><b>Pause with the Ops Watch.</b> Objectives, inventory, briefing and options are all on your wrist. The mission clock keeps running only while you play.</p>
           </section>
         </div>
       </div>
@@ -459,11 +472,11 @@ export class UI {
     $('screen-credits').innerHTML = `<div class="credits">
       <div class="credits-head"><div><div class="eyebrow">Dossier addendum</div><h2>CREDITS</h2></div><button class="btn-ghost" id="credits-back">← Main menu</button></div>
       <div class="credit-block">
-        <h3>GOLDFINCH</h3>
+        <h3>SILVERFINCH</h3>
         <p>A browser-built spy campaign shooter made as an original homage to the mission-based 3D shooters of the late nineties — above all <b>GoldenEye 007</b> (Rare, Nintendo 64, 1997) and its handheld remake <b>GoldenEye 007</b> (n-Space, Nintendo DS/DSi, 2010).</p>
-        <p>The world, weapons, textures and sound effects in this game are generated from code. Enemy and NPC bodies are skinned characters built offline with Google's GNM body model (Generative aNthropometric Model, Apache License 2.0) and dressed with procedural clothing, helmets, goggles, masks and gear; Crow's body is the rigged player mesh, re-posed for the game rig and shown on the Q-Watch. The music is an original score of eighteen cues written for GOLDFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
+        <p>The world, weapons, textures and sound effects in this game are generated from code. Enemy and NPC bodies are skinned characters built offline with Google's GNM body model (Generative aNthropometric Model, Apache License 2.0) and dressed with procedural clothing, helmets, goggles, masks and gear; Crow's body is the rigged player mesh, re-posed for the game rig and shown on the Ops Watch. The music is an original score of eighteen cues written for SILVERFINCH. No assets from any commercial game are used. All characters, organisations, locations and operations are fictional.</p>
         <p class="small">ENGINE — three.js r170 · WebGL 2 · Vite<br>BODY MODEL — GNM (Generative aNthropometric Model) by Google, Apache License 2.0 · github.com/google/GNM<br>ART — procedural canvas textures, GNM-built skinned characters and gear, primitive-built world and view models<br>AUDIO — WebAudio sound effects · original score: Goldfinch, Eyes Only, Byeloye More, Quiet Plant, Scramble, White Static, Sub-level Two, MV Kestrel, Ceniza, Sub-level Four, The Cradle, The Keyholder, The Philanthropist, Final Descent, Alarm Raised, Operation Complete, Operation Compromised, Extraction<br>TYPEFACES — Bebas Neue, Barlow Semi Condensed, Share Tech Mono<br>DESIGN — nine missions across three acts, three clearances each, three objective tiers</p>
-        <p class="small">“For England, Crow.” — M</p>
+        <p class="small">“For Langley, Crow.” — Deputy Director Hale</p>
       </div>
     </div>`;
     $('credits-back').onclick = () => { audio.sfx('ui_back'); this.showMenu('main'); };

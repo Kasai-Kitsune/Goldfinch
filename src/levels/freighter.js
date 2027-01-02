@@ -1,14 +1,14 @@
-// MISSION 06 — FREIGHTER. MV Kestrel, Severnaya ice harbour, night, 1997.
+// MISSION 06 — FREIGHTER. MV Kestrel, Zarya ice harbour, night, 1997.
 import * as THREE from 'three';
 import { getMat } from '../engine/textures.js';
 import { crateStack, beacon, lampPost, rainFX } from './common.js';
 
 export default {
-  id: 'freighter', code: '06 / II', act: 2, actLabel: 'Act II — Severnaya, Siberia · 1997',
-  name: 'COLD CARGO', location: 'MV Kestrel · Berth 2, Severnaya Ice Harbour', date: '8 November 1997 · 23:40',
+  id: 'freighter', code: '06 / II', act: 2, actLabel: 'Act II — Zarya, Siberia · 1997',
+  name: 'COLD CARGO', location: 'MV Kestrel · Berth 2, Zarya Ice Harbour', date: '8 November 1997 · 23:40',
   music: 'freighter', surface: 'metal',
   briefM: `Nadia's debrief gave us a name and a hull: the MV Kestrel, a MERIDIAN freighter loading "agricultural machinery" at the ice harbour tonight. The machinery is a GOLDFINCH guidance module, bound for Isla Ceniza.<br><br>We cannot seize the ship — MERIDIAN has people in the harbour authority. So we follow the cargo. Get aboard in the storm, put a tracker on the guidance crate, and get off again. If the module reaches Isla Ceniza, we will know exactly where GOLDFINCH is being assembled.`,
-  briefQ: `FN 57 and a Sokol 7. Board over the stern gangway. The guidance crate sits amidships under the crane hook, in the lane between the containers — plant the tracker there.<br><br>On Secret Agent clearance, knock out the comms array on the foredeck so the Kestrel cannot radio ahead. On 00 Agent, the radio room off the deckhouse corridor also needs the covert modem. Both the array and the radio room are in the deckhouse forward. The launch boat waits on the starboard stern deck — it will not leave until the job is done.`,
+  briefQ: `FN 57 and a Sokol 7. Board over the stern gangway. The guidance crate sits amidships under the crane hook, in the lane between the containers — plant the tracker there.<br><br>On Case Officer clearance, knock out the comms array on the foredeck so the Kestrel cannot radio ahead. On Deep Cover, the radio room off the deckhouse corridor also needs the covert modem. Both the array and the radio room are in the deckhouse forward. The launch boat waits on the starboard stern deck — it will not leave until the job is done.`,
   tips: [
     'Board via the gangway at the stern. The guidance crate is amidships under the crane, between the container rows.',
     'Plant the tracker on the guidance crate (use key at the crate). Stay unseen — a quiet job is a clean job.',
@@ -43,7 +43,7 @@ export default {
     w.ext(-4.62, 51.05, 4.62, 51.22, 0, 0.85, 'metalDark');
     for (const [bx, bz] of [[-3.9, 44.9], [3.9, 44.9], [-3.9, 50.3], [3.9, 50.3]]) w.box(bx, 0, bz, 0.36, 0.56, 0.36, 'metalDark');
     w.box(-4.3, 0, 48.2, 0.3, 3.6, 0.3, 'metalDark', { solid: false });
-    w.sign('SEVERNAYA ICE HARBOUR', -4.34, 3.9, 48.2, 3.4, 0.5, Math.PI / 2, { bg: '#22303f', fg: '#e9ddc2', border: '#d9a93f', size: 40 });
+    w.sign('ZARYA ICE HARBOUR', -4.34, 3.9, 48.2, 3.4, 0.5, Math.PI / 2, { bg: '#22303f', fg: '#e9ddc2', border: '#d9a93f', size: 40 });
     lampPost(w, 4.1, 46.0, 0, { color: 0xffd28a, intensity: 20, dist: 16, h: 4.6 });
     crateStack(w, 3.1, 49.8, 0, [[0, 0, 0], [0, 0, 1.1]]);
     // stacked cargo across the middle of the pier hides the insertion point from the deck

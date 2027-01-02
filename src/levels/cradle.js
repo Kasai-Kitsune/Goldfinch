@@ -7,8 +7,8 @@ export default {
   id: 'cradle', code: '09 / III', act: 3, actLabel: 'Act III — Isla Ceniza · 2001',
   name: 'GOLDFINCH', location: 'La Cuna · Caldera of Isla Ceniza', date: '14 March 2001 · 07:40',
   music: 'cradle', surface: 'metal',
-  briefM: `This is it. La Cuna — the cradle — is a steel platform slung across the caldera of Isla Ceniza, and at its heart sits GOLDFINCH's command core. Silas Kane is here in person, with his best people. So is Voss — the partner they called 006, the man who was already inside the dam in 1986.<br><br>Voss has sold GOLDFINCH to the highest bidder and means to walk away. We cannot reach him — not yet. But we can take his prize from him. Get across the gantry, put a burst into the core, and get off the cradle before it comes apart. When the core goes, the cradle will not last long. The lift on the arrival platform is your only way out.`,
-  briefQ: `FN 57 and a Velox PDW, with grenades and mines. Stay on the gantry and the deck — everything below is magma. Silas Kane wears heavy armour and carries an Velox PDW; he is dangerous at any range, so break his line of sight with the core, the pylons and the sheds.<br><br>On Secret Agent clearance, kill Silas Kane. On 00 Agent, also destroy both uplink dishes at the north end of the deck. The GOLDFINCH core is volatile when hit — stand clear. Once it goes, a collapse timer starts: reach the lift on the arrival platform before it runs out.`,
+  briefM: `This is it. La Cuna — the cradle — is a steel platform slung across the caldera of Isla Ceniza, and at its heart sits GOLDFINCH's command core. Silas Kane is here in person, with his best people. So is Voss — your old partner, the man who went dark inside the dam in 1986.<br><br>Voss has sold GOLDFINCH to the highest bidder and means to walk away. We cannot reach him — not yet. But we can take his prize from him. Get across the gantry, put a burst into the core, and get off the cradle before it comes apart. When the core goes, the cradle will not last long. The lift on the arrival platform is your only way out.`,
+  briefQ: `FN 57 and a Velox PDW, with grenades and mines. Stay on the gantry and the deck — everything below is magma. Silas Kane wears heavy armour and carries a Velox PDW; he is dangerous at any range, so break his line of sight with the core, the pylons and the sheds.<br><br>On Case Officer clearance, kill Silas Kane. On Deep Cover, also destroy both uplink dishes at the north end of the deck. The GOLDFINCH core is volatile when hit — stand clear. Once it goes, a collapse timer starts: reach the lift on the arrival platform before it runs out.`,
   tips: [
     'Cross the gantry from the arrival platform to the cradle deck. The lift back out is on the arrival platform behind you.',
     'Silas Kane (armoured, Velox PDW) guards the core. Use the core, the pylons and the two sheds for cover.',
@@ -63,7 +63,7 @@ export default {
     crateStack(w, 4.6, 36.2, 0, [[0, 0, 0], [0, 0, 1.1]]);
     w.crate(-4.1, 45.4, 0, { size: 1.0, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     // platform cover: a caldera boulder hides the insertion point from the bridge and the deck
-    rock(w, -3.2, 42.2, 0, 2.3, {});
+    rock(w, -3.4, 41.5, 0, 2.3, {});
     w.pickup('armor', 'armor', 3.6, 0.05, 43.6, { amount: 50 });
     w.pickup('medkit', 'medkit', -3.8, 0.05, 37.6, { amount: 30 });
     w.pickup('ammo', '9mm', 4.0, 0.05, 39.4, { amount: 21 });
@@ -227,7 +227,7 @@ export default {
     E('guard', 5.4, -14.6, { patrol: [[5.2, -14.4], [10.4, -9.0]] });
     E('scientist', 13.6, -12.6, { yaw: Math.PI / 2 });
     E('scientist', 14.8, -15.8, { yaw: 0.6 });
-    const kane = g.spawnEnemy({ type: 'boss', x: 6.0, z: -2.0, y: 0, yaw: Math.PI, group: 'cradle', tag: 'kane', name: 'Silas Kane', hp: 520, sightRange: 36, bark: ['MI6 sent a lamplighter? How quaint.', 'Every bird has a cage, Crow. Even yours.', 'I built MERIDIAN while you were still learning to tie a tie.'], patrol: [[6.0, -2.0], [-6.0, -1.6], [-5.2, -13.6], [5.2, -13.2]] });
+    const kane = g.spawnEnemy({ type: 'boss', x: 6.0, z: -2.0, y: 0, yaw: Math.PI, group: 'cradle', tag: 'kane', name: 'Silas Kane', hp: 520, sightRange: 36, bark: ['The CIA sent a lamplighter? How quaint.', 'Every bird has a cage, Crow. Even yours.', 'I built MERIDIAN while you were still learning to tie a tie.'], patrol: [[6.0, -2.0], [-6.0, -1.6], [-5.2, -13.6], [5.2, -13.2]] });
     if (D >= 1) {
       E('heavy', -0.8, 17.4, { yaw: Math.PI, stationary: true, weapon: 'zmg', hp: 200, name: 'Gantry heavy' });
       E('officer', 5.0, -19.6, { patrol: [[4.8, -19.4], [-4.8, -20.4]], weapon: 'dd44' });

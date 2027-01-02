@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WEAPONS, POSE, buildViewModel } from './weapons.js';
 
 const V = new THREE.Vector3();
-const DIFF_ASSIST = [7.5, 5.5, 4.0]; // degrees by difficulty (Agent, Secret Agent, 00 Agent)
+const DIFF_ASSIST = [7.5, 5.5, 4.0]; // degrees by difficulty (Agent, Case Officer, Deep Cover)
 
 export class Player {
   constructor(game) {
