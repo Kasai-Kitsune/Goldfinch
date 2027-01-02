@@ -1,6 +1,6 @@
-// GNM-generated character assets ("GFCH" binaries on rig v2: 25 bones, built by tools/gnm/
-// build_characters.py, upgrade_rig.py and build_crow.py). Loads shared geometry + skeletons
-// and selects a variant per enemy kind / name / tag.
+// GNM-generated character assets ("GFCH" binaries on rig v2: 25 game bones plus Google's 24
+// twist helper bones, 49 in total; built by tools/gnm/build_characters.py and build_crow.py).
+// Loads shared geometry + skeletons and selects a variant per enemy kind / name / tag.
 import * as THREE from 'three';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
@@ -54,7 +54,7 @@ export function parseGFCH(buf, id = '?') {
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   for (const g of header.groups) geo.addGroup(g.start, g.count, g.mat);
   geo.computeBoundingBox(); geo.computeBoundingSphere();
-  return { id: header.name, geo, bones: header.bones, height: header.height, verts: v, tris: t };
+  return { id: header.name, geo, bones: header.bones, height: header.height, verts: v, tris: t, twist: header.twist || null };
 }
 
 export function getCharAsset(id) {

@@ -1,7 +1,7 @@
 // Enemy and NPC AI: senses, patrols, combat, alarms, civilians, scripted allies.
 import * as THREE from 'three';
 import { Character } from './character.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, buildPropModel } from './weapons.js';
 
 export const ENEMY_GUNS = {
   pp7:    { dmg: 7,  rpm: 230, burst: [2, 3], spread: 3.4, range: 26, acc: 0.55, sfx: 'shot_pistol', loud: 22, weaponKind: 'pistol', muzzle: 0.55 },
@@ -89,6 +89,7 @@ export class Enemy {
     this.facingYaw = this.yaw;
     this.wasThreatened = false;
     this.fixedYaw = def.yaw ?? null;
+    this.gunLaid = false; this.laidGun = null;   // gun set down in the snow when kneeling after surrender
   }
 
   hitParts() {
@@ -139,8 +140,8 @@ export class Enemy {
     this.char.deadDir = info.dir ? (Math.random() > 0.5 ? 1 : -1) : -1;
     if (this.civilian) { g.audio.sfx('grunt', { pitch: 1.3, vol: 0.7 }); } else g.audio.sfx('alarm_death', { vol: 0.65 });
     if (this.civilian) { this.char.setWeaponKind('none'); }
-    // drop weapon
-    if (this.dropGun && !this.civilian) {
+    // drop weapon (a surrendered soldier's gun is already lying in the snow, not as a pickup)
+    if (this.dropGun && !this.civilian && !this.gunLaid) {
       const wdef = WEAPONS[this.dropGun];
       const amt = Math.round((wdef.clip || 8) * 1.35);
       g.world.pickup('weapon', this.dropGun, this.pos.x, this.pos.y + 0.1, this.pos.z, { ammo: amt, scale: 0.9 });
@@ -302,6 +303,7 @@ export class Enemy {
       this.cower = kneeling; this.aiming = false;
       this.yaw = Math.atan2(-(player.pos.x - this.pos.x), -(player.pos.z - this.pos.z));
       this.mesh.rotation.y = this.yaw + Math.PI;
+      if (kneeling && !this.gunLaid) this.layDownGun();
       this.animate(dt, kneeling ? { surrender: false, cower: true, aiming: false } : { surrender: true, aiming: false, cower: false });
       return;
     }
@@ -497,6 +499,32 @@ export class Enemy {
     this.yaw += d * Math.min(1, dt * speed);
   }
 
+  // When a surrendering soldier kneels, the gun leaves the hand and lies down in the snow in
+  // front of them. The loose mesh is scenery only: it has no pickup and no interact entry, so the
+  // player cannot take it (and killing the kneeling soldier does not turn it into a pickup).
+  layDownGun() {
+    const id = this.gunId, w = this.game.world;
+    if (!id || !w || !w.root) return;
+    this.gunLaid = true;
+    this.char.setWeaponKind('none');
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    const x = this.pos.x + fx * 0.58, z = this.pos.z + fz * 0.58;
+    let gy = this.pos.y;
+    const hit = w.raycast(new THREE.Vector3(x, gy + 0.8, z), new THREE.Vector3(0, -1, 0), 2.2, { hitEnemies: false });
+    if (hit) gy = hit.point.y;
+    const holder = new THREE.Group();
+    const gun = buildPropModel(id);
+    gun.rotation.z = Math.PI / 2;                 // rolled onto its side
+    holder.add(gun);
+    holder.rotation.y = this.yaw + 0.6;           // lying across the snow in front of the knees
+    holder.position.set(x, gy, z);
+    holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder);
+    holder.position.y += gy + 0.006 - box.min.y;  // rest the lowest point on the ground
+    w.root.add(holder);
+    this.laidGun = holder;
+  }
+
   animate(dt, st) {
     this.cowerPose = st.cower ? 1 : 0; // for hitParts (instant-ish; CharAnim smooths visually)
     this.char.animate(dt, st);
@@ -506,6 +534,7 @@ export class Enemy {
 
   dispose() {
     this.game.scene.remove(this.mesh);
+    if (this.laidGun) { if (this.laidGun.parent) this.laidGun.parent.remove(this.laidGun); this.laidGun = null; }
     // character geometry is shared between instances; only drop the per-instance skeleton
     if (this.char && this.char.dispose) this.char.dispose();
   }

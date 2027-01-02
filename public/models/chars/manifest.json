@@ -6,21 +6,21 @@
     "file": "soldier_a.bin",
     "height": 1.719,
     "scale": 1.0,
-    "tris": 10586
+    "tris": 10596
    },
    {
     "id": "soldier_b",
     "file": "soldier_b.bin",
     "height": 1.837,
     "scale": 1.0,
-    "tris": 10557
+    "tris": 10561
    },
    {
     "id": "soldier_c",
     "file": "soldier_c.bin",
     "height": 1.648,
     "scale": 1.0,
-    "tris": 10576
+    "tris": 10580
    }
   ],
   "officer": [
@@ -29,7 +29,7 @@
     "file": "officer_a.bin",
     "height": 1.763,
     "scale": 1.0,
-    "tris": 10784
+    "tris": 10783
    },
    {
     "id": "officer_b",
@@ -45,14 +45,14 @@
     "file": "heavy_a.bin",
     "height": 1.828,
     "scale": 1.05,
-    "tris": 10234
+    "tris": 10257
    },
    {
     "id": "heavy_b",
     "file": "heavy_b.bin",
     "height": 1.857,
     "scale": 1.04,
-    "tris": 10251
+    "tris": 10256
    }
   ],
   "crew": [
@@ -61,21 +61,21 @@
     "file": "crew_a.bin",
     "height": 1.72,
     "scale": 1.0,
-    "tris": 9394
+    "tris": 9409
    },
    {
     "id": "crew_b",
     "file": "crew_b.bin",
     "height": 1.688,
     "scale": 1.0,
-    "tris": 9376
+    "tris": 9387
    },
    {
     "id": "crew_c",
     "file": "crew_c.bin",
     "height": 1.821,
     "scale": 1.0,
-    "tris": 9364
+    "tris": 9373
    }
   ],
   "merc": [
@@ -84,21 +84,21 @@
     "file": "merc_a.bin",
     "height": 1.755,
     "scale": 1.0,
-    "tris": 10613
+    "tris": 10622
    },
    {
     "id": "merc_b",
     "file": "merc_b.bin",
     "height": 1.741,
     "scale": 1.0,
-    "tris": 10641
+    "tris": 10654
    },
    {
     "id": "merc_c",
     "file": "merc_c.bin",
     "height": 1.723,
     "scale": 1.0,
-    "tris": 10618
+    "tris": 10630
    }
   ],
   "scientist": [
@@ -107,14 +107,14 @@
     "file": "scientist_a.bin",
     "height": 1.705,
     "scale": 1.0,
-    "tris": 8319
+    "tris": 8321
    },
    {
     "id": "scientist_b",
     "file": "scientist_b.bin",
     "height": 1.614,
     "scale": 0.98,
-    "tris": 8324
+    "tris": 8323
    }
   ],
   "hostage": [
@@ -123,7 +123,7 @@
     "file": "hostage_volkov.bin",
     "height": 1.674,
     "scale": 1.0,
-    "tris": 8660
+    "tris": 8658
    },
    {
     "id": "hostage_nadia",
@@ -139,7 +139,7 @@
     "file": "ally_a.bin",
     "height": 1.777,
     "scale": 1.0,
-    "tris": 10635
+    "tris": 10649
    }
   ],
   "voss": [
@@ -148,7 +148,7 @@
     "file": "voss.bin",
     "height": 1.788,
     "scale": 1.0,
-    "tris": 8707
+    "tris": 8706
    }
   ],
   "boss": [
@@ -157,7 +157,7 @@
     "file": "boss_barros.bin",
     "height": 1.915,
     "scale": 1.045,
-    "tris": 12157
+    "tris": 12181
    },
    {
     "id": "boss_kane",

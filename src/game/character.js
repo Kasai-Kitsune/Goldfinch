@@ -4,6 +4,8 @@
 //     fixed on the ground (no sliding/floating), pelvis drop/bob derived from the stride;
 //   - aiming: two-bone IK arms holding the weapon prop, with elbows solved to a pole;
 //   - cower / surrender / flinch poses, weapon carry + aim transforms;
+//   - Google GNM swing-twist helper bones (every mesh carries 24 after the 25 game bones): the upper arms
+//     and thighs give up their self-twist and the helpers carry 25/50/75 % of it along the limb;
 //   - death hands off to the verlet ragdoll (src/game/ragdoll.js).
 import * as THREE from 'three';
 import { CHAR_MATERIALS, getCharAsset, loadChar, variantFor } from './chars.js';
@@ -23,7 +25,7 @@ function buildWeaponProp(wg, kind, gunId) {
   off.add(buildPropModel(id));
 }
 
-// rig v2 bone order (see tools/gnm/rig25.py); every asset carries these 25 bones
+// rig v2 bone order (see tools/gnm/rig25.py); every asset carries these 25 bones (+ 24 twist helpers)
 const BONE_NAMES = [
   'root', 'hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
   'clavicleL', 'upperArmL', 'forearmL', 'handL', 'fingersL',
@@ -37,6 +39,14 @@ const PARENT = {
   thighL: 'hips', shinL: 'thighL', footL: 'shinL', toeL: 'footL',
   thighR: 'hips', shinR: 'thighR', footR: 'shinR', toeR: 'footR',
 };
+// swing-twist rig tables (Google GNM deformation rig, used when an asset carries a twist block):
+// limb bones whose self-twist is removed, the child joint that keeps its world rotation, and the
+// child joint that defines the bone axis a twist helper turns about.
+const TWIST_CHILD = { upperArmL: 'forearmL', upperArmR: 'forearmR', thighL: 'shinL', thighR: 'shinR' };
+const TWIST_AXIS_CHILD = {
+  upperArmL: 'forearmL', upperArmR: 'forearmR', forearmL: 'handL', forearmR: 'handR',
+  thighL: 'shinL', thighR: 'shinR', shinL: 'footL', shinR: 'footR',
+};
 
 const ZERO = new THREE.Vector3();
 const TV1 = new THREE.Vector3(), TV2 = new THREE.Vector3(), TV3 = new THREE.Vector3(), TV4 = new THREE.Vector3();
@@ -49,6 +59,13 @@ const KNEE = [new THREE.Vector3(), new THREE.Vector3()], AIM_ELB = [new THREE.Ve
 const HOLD_LU = new THREE.Quaternion(), HOLD_LF = new THREE.Quaternion(), HOLD_RU = new THREE.Quaternion(), HOLD_RF = new THREE.Quaternion();
 
 function qFromEuler(x, y, z, out = new THREE.Quaternion()) { return out.setFromEuler(TE.set(x, y, z, 'XYZ')); }
+
+// twist of a world rotation about a unit axis: 2 * atan2(v . axis, w) on the canonical quaternion
+function twistAngle(quat, axis) {
+  let w = quat.w, x = quat.x, y = quat.y, z = quat.z;
+  if (w < 0) { w = -w; x = -x; y = -y; z = -z; }
+  return 2 * Math.atan2(x * axis.x + y * axis.y + z * axis.z, w);
+}
 
 // two-bone IK: root -> target with the middle joint pushed toward pole. Writes the middle joint to outMid.
 function solveTwoBone(root, target, l1, l2, pole, outMid) {
@@ -88,7 +105,7 @@ export class Character {
     if (this.hasWeaponProp) buildWeaponProp(wg, this.weaponKind, this.gunId);
 
     // ---- skeleton / mesh ----
-    this.bones = []; this.b = {}; this.mesh = null; this.asset = null;
+    this.bones = []; this.b = {}; this.mesh = null; this.asset = null; this.boneNames = BONE_NAMES; this.twist = null;
     this._q = {}; this._fw = {}; this._fp = {};
     for (const n of BONE_NAMES) { this._q[n] = new THREE.Quaternion(); this._fw[n] = new THREE.Quaternion(); this._fp[n] = new THREE.Vector3(); }
     const asset = this.variant ? getCharAsset(this.variant) : null;
@@ -107,26 +124,60 @@ export class Character {
     const defs = asset.bones;
     const rest = {};
     for (const b of defs) rest[b.name] = new THREE.Vector3(b.pos[0], b.pos[1], b.pos[2]);
-    // make sure every expected bone exists (fall back to the origin so an old asset cannot crash)
-    this.restP = BONE_NAMES.map((n) => (rest[n] || new THREE.Vector3()).clone());
-    this.restIndex = {}; BONE_NAMES.forEach((n, i) => { this.restIndex[n] = i; });
-    const restLocal = BONE_NAMES.map((n) => { const p = rest[n] || ZERO; const pp = PARENT[n] ? (rest[PARENT[n]] || ZERO) : ZERO; return new THREE.Vector3(p.x - pp.x, p.y - pp.y, p.z - pp.z); });
+    // The 25 game bones of rig v2 keep the hierarchy of PARENT above (clavicles under upperChest,
+    // as in the GNM rig); extra helper bones (every mesh adds Google's 24 limb twist
+    // helpers) are appended in asset order and parented through the asset's own parent index.
+    const names = BONE_NAMES.concat(defs.slice(BONE_NAMES.length).map((b) => b.name));
+    this.restP = names.map((n) => (rest[n] || new THREE.Vector3()).clone());
+    this.restIndex = {}; names.forEach((n, i) => { this.restIndex[n] = i; });
+    const parentOf = (i) => (i < BONE_NAMES.length ? (PARENT[BONE_NAMES[i]] ? this.restIndex[PARENT[BONE_NAMES[i]]] : -1) : (defs[i] ? defs[i].parent : -1));
+    const restLocal = names.map((n, i) => {
+      const p = this.restP[i]; const par = parentOf(i); const pp = par >= 0 ? this.restP[par] : ZERO;
+      return new THREE.Vector3(p.x - pp.x, p.y - pp.y, p.z - pp.z);
+    });
     this.restLocal = restLocal;
     // Three bones: local rest offsets; rest rotations are identity so bone quaternions are pose deltas
     const boneByName = {};
-    const bones = BONE_NAMES.map((n, i) => {
+    const bones = names.map((n, i) => {
       const bn = new THREE.Bone(); bn.name = n; bn.position.copy(restLocal[i]);
       boneByName[n] = bn; return bn;
     });
-    BONE_NAMES.forEach((n, i) => { const p = PARENT[n]; if (p) boneByName[p].add(bones[i]); });
+    names.forEach((n, i) => { const par = parentOf(i); if (par >= 0) bones[par].add(bones[i]); });
     const inverses = this.restP.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
     const mesh = new THREE.SkinnedMesh(asset.geo, CHAR_MATERIALS);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     mesh.add(bones[0]);
     mesh.bind(new THREE.Skeleton(bones, inverses));
     this.rig.add(mesh);
-    this.mesh = mesh; this.bones = bones; this.b = boneByName;
+    this.mesh = mesh; this.bones = bones; this.b = boneByName; this.boneNames = names;
     if (this.hasWeaponProp) { this.weaponG.position.set(0, 0, 0); boneByName.handR.add(this.weaponG); }
+    this._q = {}; this._fw = {}; this._fp = {};
+    for (const n of names) { this._q[n] = new THREE.Quaternion(); this._fw[n] = new THREE.Quaternion(); this._fp[n] = new THREE.Vector3(); }
+    // swing-twist rig: helper bones carry a fraction of the driver's twist about the limb axis
+    this.twist = null;
+    const tw = asset.twist;
+    if (tw && tw.helpers && tw.helpers.length) {
+      const axes = {};
+      const axisFor = (follow) => {
+        const child = TWIST_AXIS_CHILD[follow];
+        if (axes[follow] === undefined && child && this.restIndex[child] !== undefined && this.restIndex[follow] !== undefined) {
+          axes[follow] = this.restP[this.restIndex[child]].clone().sub(this.restP[this.restIndex[follow]]).normalize();
+        }
+        return axes[follow];
+      };
+      const helpers = [];
+      for (const h of tw.helpers) {
+        const axis = axisFor(h.follow);
+        if (!axis || this.restIndex[h.bone] === undefined || this.restIndex[h.driver] === undefined) continue;
+        helpers.push({ name: h.bone, driver: h.driver, axis, fraction: h.fraction });
+      }
+      const untwist = [];
+      for (const b of (tw.untwist || [])) {
+        const axis = axisFor(b), child = TWIST_CHILD[b];
+        if (axis && child && this.restIndex[b] !== undefined && this.restIndex[child] !== undefined) untwist.push({ name: b, child, axis });
+      }
+      if (helpers.length) this.twist = { helpers, untwist };
+    }
 
     // ---- body metrics for the gait / IK (asset units) ----
     const R = (n) => rest[n] || new THREE.Vector3(0, 0, 0);
@@ -196,7 +247,7 @@ export class Character {
     const ph = this.walkPhase;                              // 0..1: left foot lands at 0, right foot at 0.5
     const s2 = Math.sin(ph * Math.PI * 2);
 
-    for (const n of BONE_NAMES) q[n].identity();
+    for (const n of this.boneNames) q[n].identity();
 
     // ---- torso ----
     const aimPitch = clamp(st.aimPitch || 0, -1.1, 1.1);
@@ -317,6 +368,27 @@ export class Character {
       w.position.copy(TV3).multiplyScalar(aim);
       w.quaternion.copy(this.carryQ).slerp(TQ3, aim);
     }
+
+    // ---- swing-twist rig (assets with helper bones): helpers carry the twist fractions ----
+    if (this.twist) { this._fkAll(); this._applyTwist(); }
+  }
+
+  // Google GNM swing-twist rig: remove the self-twist of the upper arms / thighs while keeping
+  // the child joints' world rotations, then turn each helper bone (a child of the limb bone) by
+  // its fraction of the driver joint's world twist about the limb axis.
+  _applyTwist() {
+    const q = this._q, fw = this._fw, tw = this.twist;
+    for (let i = 0; i < tw.untwist.length; i++) {
+      const u = tw.untwist[i];
+      const ang = twistAngle(fw[u.name], u.axis);
+      if (Math.abs(ang) < 1e-6) continue;
+      q[u.name].multiply(TQ1.setFromAxisAngle(u.axis, -ang));       // limb bone: pure swing
+      q[u.child].premultiply(TQ2.setFromAxisAngle(u.axis, ang));    // child keeps its world rotation
+    }
+    for (let i = 0; i < tw.helpers.length; i++) {
+      const h = tw.helpers[i];
+      q[h.name].setFromAxisAngle(h.axis, twistAngle(fw[h.driver], h.axis) * h.fraction);
+    }
   }
 
   // forwards kinematics of the torso chain: rig-local joint positions (fp) and rotations (fw)
@@ -352,7 +424,7 @@ export class Character {
   _writeBones() {
     const q = this._q, RL = this.restLocal, RB = this.restIndex.hips;
     for (let i = 0; i < this.bones.length; i++) {
-      const bn = this.bones[i], n = BONE_NAMES[i];
+      const bn = this.bones[i], n = this.boneNames[i];
       bn.quaternion.copy(q[n]);
       if (n === 'hips') { bn.position.copy(RL[i]); bn.position.y -= (this._dropCur || 0); }
     }

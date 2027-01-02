@@ -1,4 +1,5 @@
-// Lite verlet ragdoll for the 25-bone character rig (rig v2, world-aligned rest rotations).
+// Lite verlet ragdoll for the character rig (rig v2's 25 game bones, world-aligned rest rotations;
+// the 24 Google twist helper bones some assets append follow their limb bone rigidly).
 //
 // On death the character's current pose is captured as 15 particles placed on the joints
 // (pelvis, chest, head, shoulders, elbows, hands, knees, ankles, toes). Particles are linked
@@ -54,7 +55,6 @@ const BONE_SEG = {
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4();
-const WM = Array.from({ length: 32 }, () => new THREE.Matrix4()); // per-bone world frames (one rig = 25 bones)
 const ONE = new THREE.Vector3(1, 1, 1);
 
 export class Ragdoll {
@@ -78,9 +78,10 @@ export class Ragdoll {
       // the particle sits at the bone joint; hands use the fingers joint as the hand mass centre
       this.p[i * 3] = jp.x; this.p[i * 3 + 1] = jp.y; this.p[i * 3 + 2] = jp.z;
     }
-    // world-space rest joint per bone name (for orientation frames)
-    this.restW = {};
-    for (const bn of char.bones) this.restW[bn.name] = bn.getWorldPosition(new THREE.Vector3());
+    // world-space rest joint per bone name (for orientation frames) and rest local offsets
+    this.restW = {}; this.restLocalPos = [];
+    for (const bn of char.bones) { this.restW[bn.name] = bn.getWorldPosition(new THREE.Vector3()); this.restLocalPos.push(bn.position.clone()); }
+    this.WM = char.bones.map(() => new THREE.Matrix4()); // per-bone world frames
     // initial velocities
     const vel = opts.vel || new THREE.Vector3();
     const dir = opts.dir ? V1.copy(opts.dir).normalize() : V1.set(0, 0, 0);
@@ -250,11 +251,17 @@ export class Ragdoll {
   }
 
   writeBack() {
-    const p = this.p, frames = this.frames, bones = this.char.bones;
+    const p = this.p, frames = this.frames, bones = this.char.bones, WM = this.WM;
     const worldM = this._worldM || (this._worldM = []);
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i]; const bn = bones[i];
-      if (!f) { worldM[i] = null; continue; }
+      if (!f) {
+        // twist helper bone (no particle pair): rest local offset and identity rotation, so the
+        // skinned vertices follow the limb bone it is parented to
+        worldM[i] = null;
+        bn.position.copy(this.restLocalPos[i]); bn.quaternion.identity();
+        continue;
+      }
       const a = f.a * 3, c = f.c * 3;
       V1.set(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]);
       if (V1.lengthSq() < 1e-10) V1.copy(f.dir0); else V1.normalize();
