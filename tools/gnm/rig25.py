@@ -1,7 +1,9 @@
 # Game rig v2 for GFCH character assets: 25 bones, world-aligned rest rotations (identity).
 #
-# The layout matches the rigged player mesh (tools/gnm/gnm_body_me_rigged.glb, exported by
-# "kitsune-rig-exporter") so the same skeleton and animation code drives every character:
+# The layout matches the player body mesh (tools/gnm/gnm_body_me_google_rigged.glb, "gnm_body_me
+# (Google rigged).glb" from the asset bank) so the same skeleton and animation code drives every
+# character. Every character GFCH appends Google's 24 twist helper bones after these 25 (49 bones
+# in total; header block "twist", driven by Character._applyTwist):
 #   root, hips, spine, chest, upperChest, neck, head,
 #   clavicleL/R, upperArmL/R, forearmL/R, handL/R, fingersL/R,
 #   thighL/R, shinL/R, footL/R, toeL/R
@@ -47,8 +49,10 @@ def vertex_normals(V, F):
     return N / np.maximum(l, 1e-12)
 
 
-def top4(W):
+def top4(W, fallback=None):
     """Keeps the 4 largest weights per vertex, normalised. Returns (idx u8, w u8)."""
+    if fallback is None:
+        fallback = B25['hips']
     W = np.asarray(W, dtype=np.float64)
     idx = np.argsort(-W, axis=1)[:, :4]
     w = np.clip(np.take_along_axis(W, idx, axis=1), 0, None)
@@ -56,7 +60,7 @@ def top4(W):
     w = np.where(s > 1e-9, w / np.maximum(s, 1e-9), 0.0)
     empty = s[:, 0] <= 1e-9
     if empty.any():
-        idx[empty, 0] = B25['hips']; w[empty, 0] = 1.0
+        idx[empty, 0] = fallback; w[empty, 0] = 1.0
     wq = np.clip(np.round(w * 255.0), 0, 255).astype(np.int32)
     rest = 255 - wq[:, 1:].sum(1)
     # scale the remaining weights if rounding overflowed the 4th slot
@@ -123,12 +127,187 @@ def weights_v2_from_v1(W20, j20_names, j20_pos, V):
     return W, J
 
 
-def export_gfch(path, name, V, C, W, F, FM, J, height=None, extra=None, nmat=MATERIAL_COUNT):
-    """Writes a GFCH v2 binary (25-bone rig). Triangles are sorted by material class."""
+# ----------------------------------------------------------------------------
+# Google GNM swing-twist rig: the 25 game bones + the 24 twist helper bones of the GNM
+# deformation rig (49 bones). Shared by build_crow.py (player body from the rigged GLB) and
+# gnm_charlib.Body (all other variants from the GNM identity model).
+# ----------------------------------------------------------------------------
+NB49 = NB25 + 24
+# arm rest-pose angles (radians about +Z). The rigged mesh is in an A-pose with the arms at
+# ~51 deg below horizontal; the game rest pose hangs the arms at the sides (~79 deg), with a
+# slight elbow bend.
+TH_UPPER = 0.50   # upper arm rotation (left arm uses -TH_UPPER, right arm +TH_UPPER)
+TH_FORE = 0.14    # extra forearm bend on the same side
+
+# the 25 game bones of rig v2 -> the Google control joint they follow
+GAME_TO_GOOGLE = {
+    'hips': 'hips', 'spine': 'spine_1', 'chest': 'spine_2', 'upperChest': 'spine_3', 'neck': 'neck', 'head': 'head',
+    'clavicleL': 'left_shoulder', 'upperArmL': 'left_arm', 'forearmL': 'left_elbow', 'handL': 'left_hand', 'fingersL': 'left_hand_middle_1',
+    'clavicleR': 'right_shoulder', 'upperArmR': 'right_arm', 'forearmR': 'right_elbow', 'handR': 'right_hand', 'fingersR': 'right_hand_middle_1',
+    'thighL': 'left_leg', 'shinL': 'left_knee', 'footL': 'left_foot', 'toeL': 'left_toe_base',
+    'thighR': 'right_leg', 'shinR': 'right_knee', 'footR': 'right_foot', 'toeR': 'right_toe_base',
+}
+# bone axes of the limbs: the axis of a bone points at its child joint (same as GNM's bone frames)
+TWIST_AXIS_CHILD = {'upperArmL': 'forearmL', 'upperArmR': 'forearmR', 'forearmL': 'handL', 'forearmR': 'handR',
+                    'thighL': 'shinL', 'thighR': 'shinR', 'shinL': 'footL', 'shinR': 'footR'}
+SELF_TWIST = ['upperArmL', 'upperArmR', 'thighL', 'thighR']   # GNM removes the proximal self-twist on these
+HELPER_FRACTION = {'1': 0.25, '2': 0.50, '3': 0.75}
+IDENT = np.array([0.0, 0.0, 0.0, 1.0])
+
+
+# ---------------- quaternions (x, y, z, w) ----------------
+def qmul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return np.array([aw * bx + ax * bw + ay * bz - az * by,
+                     aw * by - ax * bz + ay * bw + az * bx,
+                     aw * bz + ax * by - ay * bx + az * bw,
+                     aw * bw - ax * bx - ay * by - az * bz])
+
+
+def qaxis(axis, ang):
+    axis = np.asarray(axis, dtype=np.float64)
+    axis = axis / max(1e-12, float(np.linalg.norm(axis)))
+    s = np.sin(ang * 0.5)
+    return np.array([axis[0] * s, axis[1] * s, axis[2] * s, np.cos(ang * 0.5)])
+
+
+def qrotv(q, v):
+    x, y, z, w = q
+    u = np.array([x, y, z])
+    t = 2.0 * np.cross(u, v)
+    return v + w * t + np.cross(u, t)
+
+
+def twist_angle(q, axis):
+    """Twist of a rotation about a unit axis: 2 * atan2(v . axis, w) on the canonical quaternion."""
+    q = np.asarray(q, dtype=np.float64)
+    if q[3] < 0:
+        q = -q
+    return 2.0 * float(np.arctan2(float(np.dot(q[:3], axis)), q[3]))
+
+
+def helper_spec(name):
+    """Google twist helper joint name -> (follow game bone, driver game bone, fraction)."""
+    side = 'L' if name.startswith('left_') else 'R'
+    part = name.split('_')[1]
+    follow = {'leg': f'thigh{side}', 'knee': f'shin{side}', 'arm': f'upperArm{side}', 'elbow': f'forearm{side}'}[part]
+    driver = {'leg': f'thigh{side}', 'knee': f'foot{side}', 'arm': f'upperArm{side}', 'elbow': f'hand{side}'}[part]
+    return follow, driver, HELPER_FRACTION[name[-1]]
+
+
+def build_rig(names, jp):
+    """Returns (bones, J, helpers, twist): 49 bone entries (name, parent index), their rest joint
+    world positions, the helper joint names and the header descriptors for the twist rig."""
+    helpers = [n for n in names if '_twist_' in n]
+    assert len(helpers) == 24, len(helpers)
+    # Google/GNM parent the shoulders to spine_3, and so does the game rig (character.js): attach
+    # clavicleL/R to upperChest instead of the chest entry in BONES25
+    bones = [(n, B25['upperChest'] if n in ('clavicleL', 'clavicleR') else p) for n, p in BONES25]
+    J = np.zeros((NB25 + len(helpers), 3))
+    for n in NB25_NAMES:
+        if n != 'root':
+            J[B25[n]] = jp[GAME_TO_GOOGLE[n]]
+    twist = []
+    for i, h in enumerate(helpers):
+        follow, driver, frac = helper_spec(h)
+        bones.append((h, B25[follow]))
+        J[NB25 + i] = J[B25[follow]]          # a helper sits on the joint it follows
+        twist.append({'bone': h, 'follow': follow, 'driver': driver, 'fraction': frac})
+    return bones, J, helpers, twist
+
+
+def map_weights(names, W, helpers):
+    """(V, 88) Google weights -> (V, 25 + 24) game weights: fingers fold into fingersL/R, eyes into
+    the head, the 24 helper rows stay separate."""
+    google_to_bone = {gn: B25[bn] for bn, gn in GAME_TO_GOOGLE.items()}
+    for k, h in enumerate(helpers):
+        google_to_bone[h] = NB25 + k
+    for n in names:
+        if n in google_to_bone:
+            continue
+        if n in ('left_eye', 'right_eye'):
+            google_to_bone[n] = B25['head']
+        elif n.startswith('left_hand_'):
+            google_to_bone[n] = B25['fingersL']
+        elif n.startswith('right_hand_'):
+            google_to_bone[n] = B25['fingersR']
+        else:
+            raise KeyError(f'no game bone for Google joint {n}')
+    M = np.zeros((len(names), NB25 + len(helpers)))
+    M[np.arange(len(names)), [google_to_bone[n] for n in names]] = 1.0
+    W49 = W @ M
+    W49 /= np.maximum(W49.sum(1, keepdims=True), 1e-12)
+    return W49
+
+
+# ---------------- arm-down pose with the Google swing-twist deformation ----------------
+def fk_control(J, qloc):
+    """World rotations (dict name->quat) and joint positions (dict name->vec) of the 25 game bones."""
+    fw = {}
+    wp = {}
+    for n, p in BONES25:
+        q = qloc.get(n, IDENT)
+        if p < 0:
+            fw[n] = q
+            wp[n] = J[B25[n]].copy()
+        else:
+            pn = NB25_NAMES[p]
+            fw[n] = qmul(fw[pn], q)
+            wp[n] = wp[pn] + qrotv(fw[pn], J[B25[n]] - J[B25[pn]])
+    return fw, wp
+
+
+def deform_google(P, W, J, bones, twist, fw, wp):
+    """Linear blend skinning with GNM's deformation transforms: every row follows a control joint
+    (helpers sit on the joint they follow) and gets its twist about that joint's bone axis."""
+    nb = len(bones)
+    axis = {b: (J[B25[TWIST_AXIS_CHILD[b]]] - J[B25[b]]) for b in TWIST_AXIS_CHILD}
+    axis = {b: a / float(np.linalg.norm(a)) for b, a in axis.items()}
+    Rdef = [None] * nb
+    for n in NB25_NAMES:
+        Rdef[B25[n]] = fw[n]
+    for b in SELF_TWIST:                       # proximal self-twist removed (0.0)
+        Rdef[B25[b]] = qmul(fw[b], qaxis(axis[b], -twist_angle(fw[b], axis[b])))
+    bindex = {n: i for i, (n, _) in enumerate(bones)}
+    for h in twist:
+        f, d, fr = h['follow'], h['driver'], h['fraction']
+        scale = fr - (1.0 if d == f else 0.0)
+        Rdef[bindex[h['bone']]] = qmul(fw[f], qaxis(axis[f], scale * twist_angle(fw[d], axis[f])))
+    V = np.zeros_like(P)
+    for i, (n, p) in enumerate(bones):
+        w = W[:, i]
+        if w.max() <= 0:
+            continue
+        follow = NB25_NAMES[p] if i >= NB25 else n
+        V += w[:, None] * (qrotv(Rdef[i], P - J[i]) + wp[follow])
+    Jp = np.array([wp[n] for n in NB25_NAMES] + [wp[helper_spec(h['bone'])[0]] for h in twist])
+    return V, Jp
+
+
+def pose_arms_down(P, W, J, bones, twist, frames=False):
+    """LBS pose from the A-pose bind mesh to the arms-down game rest pose. Returns (V', J')
+    where J' holds the posed rest joints of the 49-bone rig (and fw, wp when frames=True)."""
+    qloc = {'upperArmL': qaxis([0, 0, 1], -TH_UPPER), 'forearmL': qaxis([0, 0, 1], -TH_FORE),
+            'upperArmR': qaxis([0, 0, 1], TH_UPPER), 'forearmR': qaxis([0, 0, 1], TH_FORE)}
+    fw, wp = fk_control(J, qloc)
+    V, Jp = deform_google(P, W, J, bones, twist, fw, wp)
+    return (V, Jp, fw, wp) if frames else (V, Jp)
+
+
+def twist_block(twist):
+    """GFCH header "twist" block for a 49-bone asset."""
+    return {'untwist': SELF_TWIST, 'helpers': twist}
+
+
+def export_gfch_rig(path, name, V, C, W, F, FM, J, bones, height=None, extra=None, nmat=MATERIAL_COUNT, fallback_bone=1):
+    """Writes a GFCH v2 binary for a bone table: bones = [(name, parent index)], J = rest joint positions (nb, 3).
+    The 25-bone game rig (BONES25) is the default via export_gfch; 49-bone assets add the 24 twist
+    helper bones (build_rig) and the "twist" header block (twist_block)."""
     V = np.asarray(V, dtype=np.float32); C = np.asarray(C, dtype=np.float32)
     F = np.asarray(F, dtype=np.int64); FM = np.asarray(FM, dtype=np.int64)
     J = np.asarray(J, dtype=np.float64)
-    assert J.shape == (NB25, 3), J.shape
+    assert J.shape == (len(bones), 3), (J.shape, len(bones))
     N = vertex_normals(V.astype(np.float64), F)
     order = np.argsort(FM, kind='stable')
     F = F[order]; FM = FM[order]
@@ -145,10 +324,10 @@ def export_gfch(path, name, V, C, W, F, FM, J, height=None, extra=None, nmat=MAT
         wide = True
     if len(V) >= 65535:
         wide = True
-    idx, wq = top4(W)
+    idx, wq = top4(W, fallback=fallback_bone)
     header = {
         'name': name, 'rig': RIG_VERSION, 'height': float(height if height is not None else V[:, 1].max()),
-        'bones': [{'name': n, 'parent': p, 'pos': [round(float(x), 5) for x in J[i]]} for i, (n, p) in enumerate(BONES25)],
+        'bones': [{'name': n, 'parent': int(p), 'pos': [round(float(x), 5) for x in J[i]]} for i, (n, p) in enumerate(bones)],
         'groups': groups, 'v': int(len(V)), 't': int(len(F)),
     }
     if extra:
@@ -166,6 +345,11 @@ def export_gfch(path, name, V, C, W, F, FM, J, height=None, extra=None, nmat=MAT
         f.write(wq.astype(np.uint8).tobytes())
         f.write(idx_arr.astype('<u4' if wide else '<u2').tobytes())
     return header
+
+
+def export_gfch(path, name, V, C, W, F, FM, J, height=None, extra=None, nmat=MATERIAL_COUNT):
+    """Writes a GFCH v2 binary on the 25-bone game rig. Triangles are sorted by material class."""
+    return export_gfch_rig(path, name, V, C, W, F, FM, J, BONES25, height=height, extra=extra, nmat=nmat, fallback_bone=B25['hips'])
 
 
 def read_gfch(path):

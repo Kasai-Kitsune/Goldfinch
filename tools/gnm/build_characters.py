@@ -4,8 +4,13 @@
 #   python tools/gnm/build_characters.py --list     # list variants
 #   python tools/gnm/build_characters.py --preview  # also write preview sheets to tools/out/chars
 #
-# Requirements: pip install google-gnm (with numpy backend), fast-simplification,
-# scipy, trimesh, pillow. Weights are downloaded once by GNM into ~/.cache/gnm.
+# Bodies are posed on the 49-bone Google swing-twist rig built in rig25.py (the same rig as the
+# player body, build_crow.py): rig v2's 25 game bones plus the 24 twist helper bones, with the
+# Google 88-joint skin weights mapped onto them. Clothing gear comes from charkit.py and the
+# per-variant body type from the CATALOG target profile in `pick_identity`.
+#
+# Requirements: numpy, fast-simplification, scipy (PIL for --preview) and the GNM v4 body model
+# cached as npz at $GNM_NPZ or /tmp/gnm_body.npz (see gnm_charlib.GNMModel).
 import os, sys, json, struct, argparse, time
 import numpy as np
 
@@ -14,7 +19,8 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 import gnm_charlib as gc
 import charkit as ck
-from gnm_charlib import hex_rgb as H, shade, BONE_INDEX
+import rig25
+from gnm_charlib import hex_rgb as H, shade
 
 OUT_DIR = os.path.join(ROOT, 'public', 'models', 'chars')
 PREVIEW_DIR = os.path.join(ROOT, 'tools', 'out', 'chars')
@@ -25,47 +31,32 @@ M = {  # metric indices
 
 
 def load_gnm():
-    from gnm.shape import gnm_numpy
-    return gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=gnm_numpy.GNMVariant.BODY)
-
-
-def read_glb(path):
-    """Returns (positions, indices) of the first mesh in a GLB file."""
-    f = open(path, 'rb').read()
-    clen, _ = struct.unpack('<II', f[12:20])
-    j = json.loads(f[20:20 + clen])
-    bin_off = 20 + clen + 8
-    prim = j['meshes'][0]['primitives'][0]
-    bv = j['bufferViews']
-
-    def read(acc_i, dtype, ncomp):
-        a = j['accessors'][acc_i]; v = bv[a['bufferView']]
-        off = bin_off + v.get('byteOffset', 0) + a.get('byteOffset', 0)
-        return np.frombuffer(f, dtype=dtype, count=a['count'] * ncomp, offset=off).reshape(-1, ncomp)
-    ct = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
-    ia = j['accessors'][prim['indices']]
-    idx = read(prim['indices'], ct[ia['componentType']], 1).ravel().astype(np.int64).reshape(-1, 3)
-    P = read(prim['attributes']['POSITION'], np.float32, 3).astype(np.float64)
-    return P, idx
+    return gc.load_gnm()
 
 
 def paint_colors(coat, pants, boots, gloves, knit):
     return {'coat': H(coat), 'pants': H(pants), 'boots': H(boots), 'gloves': H(gloves), 'knit': H(knit)}
 
 
-def assemble(gnm, Z, Mx, target, paint, gear_fn, tris=2200, rest=None, seed=0, source=None, exclude=None):
+def assemble(gnm, Z, Mx, target, paint, gear_fn, tris=2200, seed=0, exclude=None):
     i = gc.pick_identity(gnm, Z, Mx, target, exclude=exclude)
-    if source is not None:
-        body = gc.Body(gnm, Z[i], rest=rest, triangles=tris, source_verts=source[0], source_faces=source[1])
-    else:
-        body = gc.Body(gnm, Z[i], rest=rest, triangles=tris)
+    body = gc.Body(gnm, Z[i], triangles=tris)
     body.pick = i
     fit = ck.Fits(body)
     kit = ck.CharMesh()
-    cols = ck.paint_body(fit, body.nn, paint)
-    kit.add(body.Vd, body.Fd, None, mat=ck.CLOTH, weights=body.Wd, colors=cols)
     gear_fn(kit, fit)
-    V, C, W, F, FM = kit.finish()
+    Vg, Cg, Wg, Fg, FMg = kit.finish()
+    nb = len(body.Vd)
+    # gear: 20-bone authoring weights -> rig v2's 25 game bones (fingers and toes split by
+    # position), zero on the twist helpers; the body keeps its Google 49-bone weights
+    Wg25 = rig25.weights_v2_from_v1(Wg, [n for n, _ in gc.BONES], body.joints, Vg)[0]
+    V = np.vstack([body.Vd, Vg])
+    C = np.vstack([ck.paint_body(fit, body.nn, paint), Cg])
+    F = np.vstack([body.Fd, Fg + nb])
+    FM = np.concatenate([np.full(len(body.Fd), ck.CLOTH, dtype=np.int32), FMg])
+    W = np.zeros((len(V), rig25.NB49), dtype=np.float32)
+    W[:nb, :] = body.Wd49
+    W[nb:, :rig25.NB25] = Wg25
     return V, C, W, F, FM, body
 
 
@@ -454,38 +445,23 @@ CATALOG = {
 def build_all(names=None, preview=False, verbose=True):
     gnm = load_gnm()
     Z = gc.scan_identities(gnm, 240, 7)
-    lastM = os.path.join('/tmp', 'goldfinch_gnm_metrics.npz')
-    if os.path.exists(lastM):
-        d = np.load(lastM); Mx = d['M']
-    else:
-        Mx = gc.body_metrics(gnm, Z)
-        try:
-            np.savez(lastM, M=Mx)
-        except Exception:
-            pass
+    Mx = gc.body_metrics(gnm, Z)
     os.makedirs(OUT_DIR, exist_ok=True)
     manifest = {'variants': {}}
-    src_cache = None
     built = []
     used = set()
     for name, spec in CATALOG.items():
         if names and name not in names:
             continue
         t0 = time.time()
-        source = None
-        if spec.get('source'):
-            if src_cache is None:
-                src_cache = read_glb(os.path.join(ROOT, spec['source']))
-            source = src_cache
         V, C, W, F, FM, body = assemble(gnm, Z, Mx, spec['target'], paint_colors(*spec['paint']), spec['gear'],
-                                        tris=spec.get('tris', 2200), seed=0, source=source, exclude=(None if source is not None else used))
-        if source is None:
-            used.add(body.pick)
-        hdr = gc.export_character(os.path.join(OUT_DIR, name + '.bin'), name, V, C, W, F, FM, body.joints)
+                                        tris=spec.get('tris', 2200), seed=0, exclude=used)
+        used.add(body.pick)
+        hdr = gc.export_character(os.path.join(OUT_DIR, name + '.bin'), name, V, C, W, F, FM, body.J49, body.bones, body.twist)
         manifest['variants'].setdefault(spec['kind'], []).append({'id': name, 'file': name + '.bin', 'height': round(hdr['height'], 3), 'scale': spec.get('scale', 1.0), 'tris': hdr['t']})
         built.append((name, V, F, C))
         if verbose:
-            print(f'{name:16s} picked={body.pick:3d} h={hdr["height"]:.3f} v={hdr["v"]} t={hdr["t"]} groups={len(hdr["groups"])} {time.time()-t0:.1f}s')
+            print(f'{name:16s} picked={body.pick:3d} h={hdr["height"]:.3f} v={hdr["v"]} t={hdr["t"]} bones={len(hdr["bones"])} groups={len(hdr["groups"])} {time.time()-t0:.1f}s')
     if not names:
         # the player body (Crow) is built from the rigged mesh by build_crow.py
         crow = os.path.join(OUT_DIR, 'crow.bin')

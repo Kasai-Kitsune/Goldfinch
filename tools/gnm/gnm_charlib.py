@@ -3,21 +3,26 @@
 # Generates game-ready skinned character meshes from Google's GNM Body model
 # (https://github.com/google/GNM) plus procedural, rounded gear (helmets,
 # goggles, balaclavas, coats, vests, pouches...) that covers the bare GNM skin.
+# Bodies are posed on the 49-bone Google swing-twist rig built in rig25.py
+# (rig v2's 25 game bones + 24 twist helper bones); clothing gear is authored on
+# the simpler 20-bone skeleton (BONES) and remapped at export.
 #
-# Output format ("GFCH" binary):
+# Output format ("GFCH" binary, see rig25.export_gfch_rig):
 #   magic  'GFCH'
 #   u32    json length
-#   json   { name, height, bones:[{name,parent,pos}], groups:[{mat,start,count}], v, t }
+#   json   { name, height, bones:[{name,parent,pos}], groups:[{mat,start,count}], v, t, twist }
 #   f32    positions  [v*3]
 #   i8     normals    [v*3]   (unit * 127)
 #   u8     colors     [v*3]   (sRGB)
 #   u8     skin index [v*4]   (bone indices)
 #   u8     skin weight[v*4]   (normalised * 255)
 #   u16    indices    [t*3]   (triangles sorted by material group)
-import struct
+import os
+import tempfile
 import numpy as np
 import fast_simplification
 from scipy.spatial import cKDTree
+import rig25
 
 # ----------------------------------------------------------------------------
 # Game skeleton (20 bones, world-aligned rest rotations = identity)
@@ -32,53 +37,22 @@ BONES = [
 BONE_INDEX = {n: i for i, (n, _) in enumerate(BONES)}
 NB = len(BONES)
 
-_GNM_TO_GAME = {
-    'hips': 'hips', 'spine_1': 'spine_1', 'spine_2': 'spine_2', 'spine_3': 'spine_3',
-    'neck': 'neck', 'head': 'head', 'left_eye': 'head', 'right_eye': 'head',
-    'left_shoulder': 'shoulder_L', 'left_arm': 'arm_L', 'left_elbow': 'elbow_L', 'left_hand': 'hand_L',
-    'right_shoulder': 'shoulder_R', 'right_arm': 'arm_R', 'right_elbow': 'elbow_R', 'right_hand': 'hand_R',
-    'left_leg': 'leg_L', 'left_knee': 'knee_L', 'left_foot': 'foot_L', 'left_toe_base': 'foot_L',
-    'right_leg': 'leg_R', 'right_knee': 'knee_R', 'right_foot': 'foot_R', 'right_toe_base': 'foot_R',
-}
-
-
-def gnm_rig_joint_to_game(name: str) -> str:
-    """Maps a GNM deformation-rig joint name (88 joints) to a game bone name."""
-    if name in _GNM_TO_GAME:
-        return _GNM_TO_GAME[name]
-    for pre in ('left_hand_', 'right_hand_'):
-        if name.startswith(pre):
-            return 'hand_L' if pre.startswith('left') else 'hand_R'
-    for side, s in (('left', 'L'), ('right', 'R')):
-        for part, bone in (('arm_twist_', f'arm_{s}'), ('elbow_twist_', f'elbow_{s}'),
-                           ('leg_twist_', f'leg_{s}'), ('knee_twist_', f'knee_{s}')):
-            if name.startswith(f'{side}_{part}'):
-                return bone
-    raise KeyError(f'unmapped GNM joint {name}')
-
-
-def game_bone_weights_from_rig(rig_weights: np.ndarray, rig_names) -> np.ndarray:
-    """(88, V) GNM rig weights -> (V, 20) game-bone weights (normalised)."""
-    W = np.zeros((rig_weights.shape[1], NB), dtype=np.float32)
-    for j, n in enumerate(rig_names):
-        W[:, BONE_INDEX[gnm_rig_joint_to_game(str(n))]] += rig_weights[j]
-    s = W.sum(1, keepdims=True)
-    return W / np.maximum(s, 1e-8)
-
-
-def top4(W: np.ndarray):
-    """Keeps the 4 largest weights per vertex, normalised. Returns (idx u8, w u8)."""
-    W = np.asarray(W, dtype=np.float32)
-    idx = np.argsort(-W, axis=1)[:, :4]
-    w = np.take_along_axis(W, idx, axis=1)
-    w = np.clip(w, 0, None)
-    s = w.sum(1, keepdims=True)
-    w = np.where(s > 1e-8, w / np.maximum(s, 1e-8), 0)
-    w[:, 0] = np.where(s[:, 0] > 1e-8, w[:, 0], 1.0)
-    wq = np.clip(np.round(w * 255.0), 0, 255).astype(np.uint8)
-    # make rows sum to exactly 255 after rounding
-    wq[:, 0] = np.clip(255 - wq[:, 1:].astype(np.int32).sum(1), 0, 255).astype(np.uint8)
-    return idx.astype(np.uint8), wq
+def authoring_weights_from_rig(rig_weights: np.ndarray, rig_names) -> np.ndarray:
+    """(88, V) GNM rig weights -> (V, 20) authoring-skeleton weights: rig v2's game bone names
+    mapped back onto BONES, twist helpers folded onto the limb bone they follow, fingers onto
+    the hand and toes onto the foot. These 20-bone views feed Fits, paint and the gear builders."""
+    names = [str(x) for x in rig_names]
+    helpers = [n for n in names if '_twist_' in n]
+    W49 = rig25.map_weights(names, np.asarray(rig_weights, dtype=np.float32).T, helpers)
+    new_to_old = {rig25.B25[new]: BONE_INDEX[old] for old, new in rig25.OLD_TO_NEW.items()}
+    W = np.zeros((W49.shape[0], NB), dtype=np.float32)
+    for new_i, old_i in new_to_old.items():
+        W[:, old_i] += W49[:, new_i]
+    for new, old in (('fingersL', 'hand_L'), ('fingersR', 'hand_R'), ('toeL', 'foot_L'), ('toeR', 'foot_R')):
+        W[:, BONE_INDEX[old]] += W49[:, rig25.B25[new]]
+    for k, h in enumerate(helpers):
+        W[:, new_to_old[rig25.B25[rig25.helper_spec(h)[0]]]] += W49[:, rig25.NB25 + k]
+    return W / np.maximum(W.sum(1, keepdims=True), 1e-8)
 
 
 # ----------------------------------------------------------------------------
@@ -92,16 +66,6 @@ def rot_xyz(rx, ry, rz):
     return Rx @ Ry @ Rz
 
 
-def angle_axis_rot(rotvec):
-    a = np.asarray(rotvec, dtype=np.float64)
-    th = np.linalg.norm(a)
-    if th < 1e-12:
-        return np.eye(3)
-    k = a / th
-    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    return np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * (K @ K)
-
-
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0 + 1e-12), 0, 1)
     return t * t * (3 - 2 * t)
@@ -113,31 +77,6 @@ def hex_rgb(h):
 
 def shade(c, f):
     return np.clip(np.asarray(c, dtype=np.float32) * f, 0, 255)
-
-
-# ----------------------------------------------------------------------------
-# FK + linear blend skinning with the 20-bone game skeleton
-# ----------------------------------------------------------------------------
-def fk(rest_joints, rots):
-    """World transforms (20,4,4) for local world-aligned rotations {bone_idx: axis-angle}."""
-    M = np.zeros((NB, 4, 4))
-    for i, (_, parent) in enumerate(BONES):
-        R = angle_axis_rot(rots.get(i, (0, 0, 0)))
-        L = np.eye(4)
-        L[:3, 3] = rest_joints[i] if parent < 0 else rest_joints[i] - rest_joints[parent]
-        L[:3, :3] = R
-        M[i] = L if parent < 0 else M[parent] @ L
-    return M
-
-
-def pose_lbs(V, W, rest_joints, rots):
-    """Applies FK + LBS. Returns (posed vertices, posed joint positions)."""
-    M = fk(rest_joints, rots)
-    out = np.zeros_like(V, dtype=np.float64)
-    for b in range(NB):
-        R = M[b, :3, :3]; t = M[b, :3, 3]
-        out += W[:, b:b + 1] * ((V - rest_joints[b]) @ R.T + t)
-    return out, M[:, :3, 3].copy()
 
 
 def vertex_normals(V, F):
@@ -383,19 +322,79 @@ class CharMesh:
 
 
 # ----------------------------------------------------------------------------
-# Body builder: GNM identity -> posed, decimated, weighted, painted body
+# GNM body model (v4 body) read from an npz cache
 # ----------------------------------------------------------------------------
-# Persona targets in metric space used by `pick_identity`:
-#   [height, shoulder, chestD, waist, hip, thigh, height_leg?]  -- filled by scan_bodies()
-DEFAULT_REST = {BONE_INDEX['arm_L']: (0, 0, -0.58), BONE_INDEX['arm_R']: (0, 0, 0.58)}
+GNM_NPZ_DEFAULT = os.path.join(tempfile.gettempdir(), 'gnm_body.npz')
+GNM_REGIONS = ('skel', 'body', 'face', 'hand', 'teeth', 'eyes')
 
 
+class GNMModel:
+    """Linear GNM v4 body model: the vertices and joints of an identity z are template + z . basis.
+    Reads the npz cache written by tools/gnm/gnm_dump.py (path from $GNM_NPZ, else
+    /tmp/gnm_body.npz) so character builds run without the google-gnm package installed."""
+
+    def __init__(self, data):
+        self.identity_dim = int(data['vertex_identity_basis'].shape[0])
+        self.identity_names = [str(x) for x in data['identity_names']]
+        self.triangles = np.asarray(data['triangles'], dtype=np.int64)
+        self.skeletal_pca_mapping = np.asarray(data['skeletal_pca_mapping'], dtype=np.float32)
+        self.template_vertex_positions = np.asarray(data['template_vertex_positions'], dtype=np.float32)
+        self.joint_names = [str(x) for x in data['joint_names']]
+        self._v_basis = np.asarray(data['vertex_identity_basis'], dtype=np.float32)
+        self._j_basis = np.asarray(data['joint_identity_basis'], dtype=np.float32)
+        self._t_joints = np.asarray(data['template_joint_positions'], dtype=np.float32)
+        self._rig_names = [str(x) for x in data['deformation_rig/joint_names']]
+        self._rig_weights = np.asarray(data['deformation_rig/skinning_weights'], dtype=np.float32)
+        self._rig_control = np.asarray(data['deformation_rig/control_joint_indices'], dtype=np.int64)
+        self._vertex_groups = np.asarray(data['vertex_groups'], dtype=np.float32)
+        self._vertex_group_names = [str(x) for x in data['vertex_group_names']]
+
+    @classmethod
+    def load(cls, path=None):
+        path = path or os.environ.get('GNM_NPZ') or GNM_NPZ_DEFAULT
+        if not os.path.exists(path):
+            raise FileNotFoundError(f'GNM body cache not found: {path} (run tools/gnm/gnm_dump.py with google-gnm installed, or set GNM_NPZ)')
+        return cls(np.load(path, allow_pickle=True))
+
+    def region_indices(self):
+        """Identity column indices per GNM component region."""
+        out = {}
+        for k, n in enumerate(self.identity_names):
+            out.setdefault(n.split('_')[0], []).append(k)
+        return {r: np.array(out[r]) for r in GNM_REGIONS}
+
+    def vertices(self, identity):
+        """(V, 3) for one identity (352,) or (N, V, 3) for a batch (N, 352)."""
+        z = np.asarray(identity, dtype=np.float32)
+        assert z.shape[-1] == self.identity_dim, z.shape
+        return self.template_vertex_positions + np.tensordot(z, self._v_basis, axes=([-1], [0]))
+
+    def joint_positions(self, identity):
+        """Bind-pose positions of the 64 GNM control joints."""
+        z = np.asarray(identity, dtype=np.float32)
+        return self._t_joints + np.tensordot(z, self._j_basis, axes=([0], [0]))
+
+    def rig(self):
+        """The 88-joint deformation rig: (joint names, (88, V) skin weights, control joint per row)."""
+        return self._rig_names, self._rig_weights, self._rig_control
+
+    def vertex_group(self, name):
+        return self._vertex_groups[self._vertex_group_names.index(name)]
+
+
+def load_gnm(path=None):
+    return GNMModel.load(path)
+
+
+# ----------------------------------------------------------------------------
+# Body builder: GNM identity -> posed, decimated, weighted body on the 49-bone Google rig
+# ----------------------------------------------------------------------------
 def body_metrics(gnm, Z):
     """Metrics for a batch of identities Z (N,352) evaluated in the A-pose bind state.
     Columns: height, shoulderW, chestD, waistW, hipW, thighW, armD, torsoD, volume."""
     out = []
     tris = np.asarray(gnm.triangles)
-    Vb = np.asarray(gnm(identity=Z))  # (N,V,3)
+    Vb = np.asarray(gnm.vertices(Z))  # (N,V,3)
     for k in range(len(Z)):
         V = Vb[k]
         h = V[:, 1].max() - V[:, 1].min()
@@ -423,18 +422,13 @@ def body_metrics(gnm, Z):
 def scan_identities(gnm, n=220, seed=7):
     """Random pool of natural identities (skeletal PCA + body/face/hand residuals)."""
     rng = np.random.default_rng(seed)
-    idx = _component_indices(gnm)
+    idx = gnm.region_indices()
     Z = np.zeros((n, gnm.identity_dim), dtype=np.float32)
     z_skel = rng.standard_normal((n, len(idx['skel']))).astype(np.float32)
     Z[:, idx['skel']] = z_skel @ np.asarray(gnm.skeletal_pca_mapping)
     for region, scale in (('body', 0.85), ('face', 0.6), ('hand', 0.5), ('teeth', 0.3), ('eyes', 0.3)):
         Z[:, idx[region]] = rng.standard_normal((n, len(idx[region]))).astype(np.float32) * scale
     return Z
-
-
-def _component_indices(gnm):
-    from gnm.shape import gnm_utils
-    return gnm_utils.region_to_component_indices_map(gnm_utils.BasisType.IDENTITY, gnm)
 
 
 def pick_identity(gnm, Z, M, target, weights=None, exclude=None):
@@ -453,52 +447,44 @@ def pick_identity(gnm, Z, M, target, weights=None, exclude=None):
 
 
 class Body:
-    """Posed, decimated GNM body with game weights + region paint."""
+    """Posed, decimated GNM body on the 49-bone Google swing-twist rig.
+    Export data: Vd/Fd/Wd49 and the posed joints J49 of self.bones (rig25.build_rig), with the
+    twist helper descriptors in self.twist. Fits, paint and the gear builders use the 20-bone
+    authoring views self.W (weights) and self.joints (posed joints)."""
 
-    def __init__(self, gnm, identity, rest=None, triangles=3600, source_verts=None, source_faces=None):
-        self.gnm = gnm
-        self.rest = dict(DEFAULT_REST if rest is None else rest)
-        rig = gnm.deformation_rig
-        z0 = np.zeros(gnm.identity_dim, dtype=np.float32)
-        jn = list(gnm.joint_names)
-        W_game_full = game_bone_weights_from_rig(np.asarray(rig.skinning_weights), rig.joint_names)
-        if source_verts is None:
-            # bind joints of this identity drive both the pose and the 20 game bones
-            bind_joints_full = np.asarray(gnm.joint_positions_bind_pose(np.asarray(identity, dtype=np.float32)), dtype=np.float64)
-            V_bind = np.asarray(gnm(identity=np.asarray(identity, dtype=np.float32)), dtype=np.float64)
-            F_bind = np.asarray(gnm.triangles, dtype=np.int64)
-            # keep the skin component only (drops eyeballs/teeth/tongue geometry)
-            skin = np.asarray(gnm.vertex_group('skin')) > 0.5
-            keep = skin[F_bind].all(1)
-            F_bind = F_bind[keep]
-            keepv = np.zeros(len(V_bind), bool); keepv[F_bind.ravel()] = True
-            remap = -np.ones(len(V_bind), dtype=np.int64); remap[keepv] = np.arange(keepv.sum())
-            V_bind = V_bind[keepv]; F_bind = remap[F_bind]; W_game_full = W_game_full[keepv]
-        else:
-            # external mesh with GNM topology (e.g. the uploaded player mesh)
-            V_bind = np.asarray(source_verts, dtype=np.float64)
-            F_bind = np.asarray(source_faces, dtype=np.int64)
-            bind_joints_full = np.asarray(gnm.joint_positions_bind_pose(z0), dtype=np.float64)
-            # scale template joints to the mesh height
-            s = (V_bind[:, 1].max() - V_bind[:, 1].min()) / (np.asarray(gnm.template_vertex_positions)[:, 1].max() - np.asarray(gnm.template_vertex_positions)[:, 1].min())
-            bind_joints_full = bind_joints_full * s
-        # rest joints for the 20 game bones (bind positions mapped from GNM control joints)
-        self.rest_joints = np.array([bind_joints_full[jn.index(gnm_name)] for _, gnm_name in _GAME_TO_GNM_JOINT])
-        # remove the non-skin components' weight contributions for the external path
-        W_game_full = W_game_full.copy()
-        W_game_full /= np.maximum(W_game_full.sum(1, keepdims=True), 1e-8)
-        self.V_bind = V_bind; self.W_bind = W_game_full
-        self.V, self.joints = pose_lbs(V_bind, W_game_full, self.rest_joints, self.rest)
-        self.W = W_game_full
-        # posed eye landmarks (bind eyes follow the head bone)
-        M = fk(self.rest_joints, self.rest)
-        bh = self.rest_joints[BONE_INDEX['head']]
-        Rh = M[BONE_INDEX['head'], :3, :3]; th = M[BONE_INDEX['head'], :3, 3]
-        eyes = []
-        for en in ('left_eye', 'right_eye'):
-            e0 = bind_joints_full[jn.index(en)]
-            eyes.append(Rh @ (e0 - bh) + th)
-        self.eyes = np.array(eyes)
+    def __init__(self, gnm, identity, triangles=2200):
+        z = np.asarray(identity, dtype=np.float32)
+        rig_names, W_rig, control = gnm.rig()
+        V_bind_full = np.asarray(gnm.vertices(z), dtype=np.float64)
+        J_ctrl = np.asarray(gnm.joint_positions(z), dtype=np.float64)
+        F_bind = np.asarray(gnm.triangles, dtype=np.int64)
+        # 49-bone bind rig of this identity (helpers sit on the control joint they follow)
+        J_rig = J_ctrl[control]
+        bones, J_bind49, helpers, twist = rig25.build_rig(rig_names, {n: J_rig[k] for k, n in enumerate(rig_names)})
+        W49_full = rig25.map_weights(rig_names, W_rig.T, helpers)
+        W20_full = authoring_weights_from_rig(W_rig, rig_names)
+        # keep the skin component only (drops eyeballs/teeth/tongue geometry)
+        skin = np.asarray(gnm.vertex_group('skin')) > 0.5
+        keep = skin[F_bind].all(1)
+        F_bind = F_bind[keep]
+        keepv = np.zeros(len(V_bind_full), bool); keepv[F_bind.ravel()] = True
+        remap = -np.ones(len(V_bind_full), dtype=np.int64); remap[keepv] = np.arange(keepv.sum())
+        V_bind = V_bind_full[keepv]; F_bind = remap[F_bind]
+        W49_full = W49_full[keepv]
+        W20_full = W20_full[keepv].astype(np.float64)
+        W20_full /= np.maximum(W20_full.sum(1, keepdims=True), 1e-8)
+        self.bones = bones; self.twist = twist
+        # arms-down game rest pose with the Google swing-twist deformation
+        self.V, self.J49, fw, wp = rig25.pose_arms_down(V_bind, W49_full, J_bind49, bones, twist, frames=True)
+        self.W49 = W49_full
+        # 20-bone authoring views (Fits, paint, gear weights)
+        jn = gnm.joint_names
+        self.joints = np.array([self.J49[rig25.B25[rig25.OLD_TO_NEW[n]]] for n, _ in BONES])
+        self.W = W20_full
+        # posed eye landmarks: rigid with the head joint of the pose
+        hd = rig25.B25['head']
+        self.eyes = np.array([rig25.qrotv(fw['head'], J_ctrl[jn.index(en)] - J_bind49[hd]) + wp['head']
+                              for en in ('left_eye', 'right_eye')])
         self.F_full = F_bind
         self.normals_full = vertex_normals(self.V, self.F_full)
         self._decimate(triangles)
@@ -510,43 +496,16 @@ class Body:
         tree = cKDTree(self.V)
         _, nn = tree.query(V, k=1)
         self.Vd = V; self.Fd = F; self.nn = nn
-        self.Wd = self.W[nn]
-        self.normals = vertex_normals(V, F)
-
-    # ----- region helpers (on full-res posed body) -----
-    def color(self, fn):
-        return fn(self, self.nn)
-
-    def region_weights(self, idx=None):
-        return self.W if idx is None else self.W[idx]
-
-    def joint(self, name):
-        return self.joints[BONE_INDEX[name]]
-
-    # ----- paint the base body (indexed by decimated vertices through nearest neighbour) -----
-    def paint(self, fn):
-        """fn(Body, src_index_array) -> (Nd,3) sRGB colors for decimated vertices."""
-        return np.asarray(fn(self, self.nn), dtype=np.float32)
-
-
-_GAME_TO_GNM_JOINT = [
-    ('hips', 'hips'), ('spine_1', 'spine_1'), ('spine_2', 'spine_2'), ('spine_3', 'spine_3'),
-    ('neck', 'neck'), ('head', 'head'),
-    ('shoulder_L', 'left_shoulder'), ('arm_L', 'left_arm'), ('elbow_L', 'left_elbow'), ('hand_L', 'left_hand'),
-    ('shoulder_R', 'right_shoulder'), ('arm_R', 'right_arm'), ('elbow_R', 'right_elbow'), ('hand_R', 'right_hand'),
-    ('leg_L', 'left_leg'), ('knee_L', 'left_knee'), ('foot_L', 'left_foot'),
-    ('leg_R', 'right_leg'), ('knee_R', 'right_knee'), ('foot_R', 'right_foot'),
-]
+        self.Wd49 = self.W49[nn]
 
 
 # ----------------------------------------------------------------------------
 # Export
 # ----------------------------------------------------------------------------
-def export_character(path, name, V, C, W, F, FM, joints, height=None):
-    """Writes a GFCH binary on rig v2 (25 bones, see rig25.py). Authoring still uses the
-    20-bone skeleton and gear code above; this remaps weights and joints to the 25-bone rig
-    (fingers and toes split by position) and sorts triangles by material class
-    (0 cloth, 1 gear, 2 metal)."""
-    import rig25
-    W25, J25 = rig25.weights_v2_from_v1(W, [n for n, _ in BONES], joints, V)
-    return rig25.export_gfch(path, name, V, C, W25, F, FM, J25, height=height, nmat=3)
+def export_character(path, name, V, C, W, F, FM, joints, bones, twist, height=None):
+    """Writes a GFCH binary on the 49-bone Google swing-twist rig (rig v2's 25 game bones plus 24
+    twist helper bones, see rig25.py). W is (V, 49); gear rows carry zero helper weights.
+    Triangles are sorted by material class (0 cloth, 1 gear, 2 metal)."""
+    extra = {'twist': rig25.twist_block(twist)}
+    return rig25.export_gfch_rig(path, name, V, C, W, F, FM, joints, bones, height=height, extra=extra,
+                                 nmat=3, fallback_bone=rig25.B25['hips'])

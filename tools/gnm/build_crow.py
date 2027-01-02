@@ -1,13 +1,26 @@
-# Builds the player character ("Crow", asset id crow.bin) from the rigged mesh
-# tools/gnm/gnm_body_me_rigged.glb (exported by kitsune-rig-exporter, 25-joint skin:
-# root, hips, spine, chest, upperChest, neck, head, clavicle/upperArm/forearm/hand/fingers L+R,
-# thigh/shin/foot/toe L+R; world-aligned rest pose, A-pose arms).
+# Builds the player character ("Crow", asset id crow.bin) from the Google-rigged GNM body mesh
+# tools/gnm/gnm_body_me_google_rigged.glb ("gnm_body_me (Google rigged).glb" from the asset bank:
+# the same 37,105-vertex body with Google's 88-joint swing-twist deformation rig and weights).
 #
-# Steps: pose the A-pose arms down to the game rest pose with linear blend skinning on the
-# mesh's own weights, decimate to a game budget, transfer weights, paint clothing and
-# material classes (0 cloth, 1 gear, 2 metal, 3 skin) and export a GFCH v2 binary.
+# Every character asset uses this rig: rig v2's 25 bones plus the 24 limb twist helper bones of
+# the Google rig (49 bones, see rig25.py). Finger joints fold into the single finger bone per hand
+# and the eye joints into the head. The Google weights carry four influences per vertex plus a
+# small overflow (<= 0.02, on 454 of the 37,105 source vertices), which top4() packs into the
+# GFCH 4-influence layout by dropping that overflow. The helper bones are driven in the game by
+# Character._applyTwist (src/game/character.js): the upper arms and thighs give up their
+# self-twist and the helpers carry 25/50/75 % of it along the limb, exactly as in GNM.
 #
-# Usage: python tools/gnm/build_crow.py [--tris 9000]
+# The other 21 variants are built by build_characters.py on the same rig (rig25.build_rig /
+# map_weights / pose_arms_down, gnm_charlib.Body) from GNM identities, with gear from charkit.py.
+# This script differs in its source (the uploaded GLB shape) and paints clothing directly instead
+# of adding gear meshes.
+#
+# Steps: read the GLB (geometry, 88-joint skin, weights), map the weights onto the 49-bone rig,
+# pose the A-pose arms down to the game rest pose with the Google swing-twist deformation,
+# decimate to a game budget, transfer weights, paint clothing and material classes (0 cloth,
+# 1 gear, 2 metal, 3 skin) and export a GFCH v2 binary.
+#
+# Usage: python tools/gnm/build_crow.py [--tris 11000]
 import argparse
 import json
 import os
@@ -20,81 +33,47 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig25
-from rig25 import B25, NB25, NB25_NAMES
+from rig25 import B25, NB25, build_rig, map_weights, pose_arms_down
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-GLB = os.path.join(ROOT, 'tools', 'gnm', 'gnm_body_me_rigged.glb')
+GLB = os.path.join(ROOT, 'tools', 'gnm', 'gnm_body_me_google_rigged.glb')
 OUT_DIR = os.path.join(ROOT, 'public', 'models', 'chars')
 
-# arm rest-pose angles (radians about +Z). The rigged mesh is in an A-pose with the arms at
-# ~51 deg below horizontal; the game rest pose hangs the arms at the sides (~79 deg), with a
-# slight elbow bend, matching the enemy rigs so one animation system drives every character.
-TH_UPPER = 0.50   # upper arm rotation (left arm uses -TH_UPPER, right arm +TH_UPPER)
-TH_FORE = 0.14    # extra forearm bend on the same side
-
-
-def _acc(j, d, bo, ai, dtype=None):
-    a = j['accessors'][ai]; bv = j['bufferViews'][a['bufferView']]
+# ---------------- GLB input ----------------
+def _acc(j, d, bo, ai):
+    a = j['accessors'][ai]
+    bv = j['bufferViews'][a['bufferView']]
     off = bo + bv.get('byteOffset', 0) + a.get('byteOffset', 0)
-    ct = dtype or {5126: '<f4', 5123: '<u2', 5121: 'u1', 5125: '<u4'}[a['componentType']]
+    ct = {5126: '<f4', 5123: '<u2', 5121: 'u1', 5125: '<u4'}[a['componentType']]
     nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
     arr = np.frombuffer(d, ct, a['count'] * nc, off)
     return arr.reshape(a['count'], nc) if nc > 1 else arr
 
 
-def read_rigged_glb(path):
+def read_google_glb(path):
+    """Reads the Google-rigged GNM body: positions, triangles, the 88 joint names + rest positions
+    and the (V, 88) skin weights in skin-joint order (0..63 control joints, 64..87 twist helpers)."""
     d = open(path, 'rb').read()
-    cl, _ = struct.unpack('<II', d[12:20]); j = json.loads(d[20:20 + cl]); bo = 20 + cl + 8
-    nodes, sk = j['nodes'], j['skins'][0]
+    cl, _ = struct.unpack('<II', d[12:20])
+    j = json.loads(d[20:20 + cl])
+    bo = 20 + cl + 8
+    sk = j['skins'][0]
+    names = [j['nodes'][ni]['name'] for ni in sk['joints']]
     ibm = _acc(j, d, bo, sk['inverseBindMatrices']).reshape(-1, 4, 4).astype(np.float64)
-    jw = np.zeros((25, 3))
-    jidx = {}
-    for k, ni in enumerate(sk['joints']):
-        nm = nodes[ni]['name']; M = ibm[k].T
-        jw[rig25.B25[nm]] = np.linalg.inv(M)[:3, 3]; jidx[nm] = k
+    jp = {n: np.linalg.inv(ibm[k].T)[:3, 3] for k, n in enumerate(names)}
     pr = j['meshes'][0]['primitives'][0]
     P = _acc(j, d, bo, pr['attributes']['POSITION']).astype(np.float64)
-    JI = _acc(j, d, bo, pr['attributes']['JOINTS_0']).astype(np.int64)
-    JW = _acc(j, d, bo, pr['attributes']['WEIGHTS_0']).astype(np.float64)
     F = _acc(j, d, bo, pr['indices']).astype(np.int64).reshape(-1, 3)
-    W = np.zeros((len(P), NB25))
-    for k in range(4):
-        np.add.at(W, (np.arange(len(P)), JI[:, k]), JW[:, k])
-    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
-    return P, F, W, jw
-
-
-def rotz(a):
-    c, s = np.cos(a), np.sin(a)
-    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-
-
-def pose_arms_down(P, W, J):
-    """LBS pose from the A-pose bind mesh to the arms-down game rest pose. Returns (V', J')."""
-    b, h, s = B25, lambda n: J[B25[n]], None
-    R = {n: np.eye(3) for n in NB25_NAMES}
-    Jn = J.copy()
-    for side, sgn in (('L', -1.0), ('R', 1.0)):
-        piv = J[b[f'upperArm{side}']]
-        RU = rotz(sgn * TH_UPPER); RF = rotz(sgn * (TH_UPPER + TH_FORE))
-        for nm, Rm in ((f'upperArm{side}', RU), (f'forearm{side}', RF), (f'hand{side}', RF), (f'fingers{side}', RF)):
-            R[nm] = Rm
-        # FK for the new joint positions
-        fore, hand, fing = J[b[f'forearm{side}']], J[b[f'hand{side}']], J[b[f'fingers{side}']]
-        Jn[b[f'forearm{side}']] = piv + RU @ (fore - piv)
-        Jn[b[f'hand{side}']] = Jn[b[f'forearm{side}']] + RF @ (hand - fore)
-        Jn[b[f'fingers{side}']] = Jn[b[f'hand{side}']] + RF @ (fing - hand)
-    V = np.zeros_like(P)
-    for n in NB25_NAMES:
-        k = b[n]; w = W[:, k]
-        if w.max() <= 0:
-            continue
-        Rm = R[n]
-        if np.allclose(Rm, np.eye(3)):
-            V += w[:, None] * P
-        else:
-            V += w[:, None] * ((P - J[k]) @ Rm.T + Jn[k])
-    return V, Jn
+    W = np.zeros((len(P), len(names)))
+    k = 0
+    while f'JOINTS_{k}' in pr['attributes']:
+        JI = _acc(j, d, bo, pr['attributes'][f'JOINTS_{k}']).astype(np.int64)
+        JW = _acc(j, d, bo, pr['attributes'][f'WEIGHTS_{k}']).astype(np.float64)
+        for s in range(JI.shape[1]):
+            np.add.at(W, (np.arange(len(P)), JI[:, s]), JW[:, s])
+        k += 1
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-12)
+    return P, F, names, jp, W
 
 
 # ---- palette (sRGB) ----
@@ -181,9 +160,17 @@ def paint(V, W, J):
     return col, cls
 
 
-def build(tris=9000):
-    P, F, W, J = read_rigged_glb(GLB)
-    Vp, Jp = pose_arms_down(P, W, J)
+def build(tris=11000):
+    P, F, names, jp, W88 = read_google_glb(GLB)
+    bones, J, helpers, twist = build_rig(names, jp)
+    W = map_weights(names, W88, helpers)
+    # 25-bone weights for the region paint (twist helper weights collapsed onto the bone they follow)
+    bindex = {n: i for i, (n, _) in enumerate(bones)}
+    W25 = W[:, :NB25].copy()
+    for h in twist:
+        W25[:, B25[h['follow']]] += W[:, bindex[h['bone']]]
+    W25 /= np.maximum(W25.sum(1, keepdims=True), 1e-12)
+    Vp, Jp = pose_arms_down(P, W, J, bones, twist)
     # decimate the posed mesh
     target = 1.0 - tris / len(F)
     Vd, Fd = fast_simplification.simplify(Vp.astype(np.float32), F.astype(np.int32), target_reduction=target, agg=6)
@@ -195,19 +182,24 @@ def build(tris=9000):
     _, nn = cKDTree(Vp).query(Vd, k=1)
     Wd = W[nn]
     # paint colours on the full-res posed mesh, transfer by nearest neighbour
-    Cfull, Kfull = paint(Vp, W, Jp)
+    Cfull, Kfull = paint(Vp, W25, Jp)
     Cd = Cfull[nn]; Kd = Kfull[nn]
     # material class per triangle = majority of its vertices
     Kt = Kd[Fd]
     FM = np.where(Kt.sum(1) >= 2, Kt.max(1), np.median(Kt, axis=1).astype(np.int64))
-    # keep the skin group from borrowing the metal slot: map 2 -> 1 unless it is a real buckle
+    # keep the skin group from borrowing the metal slot: map 2 -> 1 for everything except the buckle
     FM = np.where(FM == M_METAL, M_GEAR, FM)
-    # snap the soles to y = 0 and keep the feet under the hips
-    Vd[:, 1] -= Vd[:, 1].min()
+    # snap the soles to y = 0
+    y0 = Vd[:, 1].min()
+    Vd[:, 1] -= y0; Jp[:, 1] -= y0
     os.makedirs(OUT_DIR, exist_ok=True)
     out = os.path.join(OUT_DIR, 'crow.bin')
-    hdr = rig25.export_gfch(out, 'crow', Vd, Cd, Wd, Fd, FM, Jp, height=float(Vd[:, 1].max()))
-    print(f'crow: v={hdr["v"]} t={hdr["t"]} groups={hdr["groups"]} height={hdr["height"]:.3f} size={os.path.getsize(out)}')
+    extra = {'source': os.path.basename(GLB), 'twist': rig25.twist_block(twist)}
+    hdr = rig25.export_gfch_rig(out, 'crow', Vd, Cd, Wd, Fd, FM, Jp, bones, height=float(Vd[:, 1].max()),
+                                extra=extra, fallback_bone=B25['hips'])
+    print(f'crow: v={hdr["v"]} t={hdr["t"]} groups={hdr["groups"]} bones={len(bones)} height={hdr["height"]:.3f} size={os.path.getsize(out)}')
+    print(f'  weights per vertex: sum {Wd.sum(1).min():.4f}..{Wd.sum(1).max():.4f}, 4-influence kept of {(W.sum(1) > 0).sum()} verts; '
+          f'helpers used: {sum(1 for i in range(NB25, len(bones)) if W[:, i].max() > 0.01)}/{len(helpers)}')
     return hdr
 
 
