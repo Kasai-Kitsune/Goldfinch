@@ -11,7 +11,7 @@ You are Agent Crow. An orbital strike platform called GOLDFINCH is for sale, and
 - **Objectives, not kill counts:** alarm bells, agent tanks, missile crates, uplink dishes, drone guns, coolant pumps and more. Some tasks fail the mission if you do them wrong.
 - **Stealth that listens:** guards see and hear. The silenced FN 57 carries a few metres; a rifle carries across the yard. Officers run for the alarm box, and reinforcements arrive until the alarm timer ends.
 - **Eleven weapons**, from the silenced FN 57 to the Velox PDW, plus gadgets: keycards, door decoder, covert modem, camera and remote mines. Every level hides one weapon cache.
-- **The Q-Watch:** press Tab to pause and open mission status, arsenal, briefing, field manual and options.
+- **The Watch:** press Tab to pause and open mission status, arsenal, briefing, field manual and options.
 - **An original score:** eighteen cues, written for GOLDFINCH, that follow the missions, the alarm, both bosses and the final collapse.
 - **Touch controls:** the game switches to a phone/tablet layout by itself (or add `?touch=1`): analog stick, drag-to-look, and on-screen fire, aim, use, reload, jump, crouch, switch, detonate and pause buttons.
 - **Records** for each mission and clearance (best time, kills, accuracy) are saved in the browser.
