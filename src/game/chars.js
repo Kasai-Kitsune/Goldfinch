@@ -82,7 +82,7 @@ export async function preloadCharacters() {
       manifest = await res.json();
       const ids = [];
       for (const [kind, list] of Object.entries(manifest.variants || {})) {
-        if (kind === 'player') continue; // Crow is loaded on demand by the Q-Watch avatar
+        if (kind === 'player') continue; // Crow is loaded on demand by the Ops Watch avatar
         for (const v of list) ids.push(v.id);
       }
       const results = await Promise.all(ids.map((id) => loadChar(id).then(() => true).catch((e) => { console.warn('[chars] failed to load', id, e); return false; })));

@@ -1,17 +1,17 @@
-// MISSION 05 — BUNKER. Severnaya underground complex, Siberia, 1997.
+// MISSION 05 — BUNKER. Zarya underground complex, Siberia, 1997.
 import * as THREE from 'three';
 import { getMat } from '../engine/textures.js';
 import { crateStack, computer, hostage, beacon } from './common.js';
 
 export default {
-  id: 'bunker', code: '05 / II', act: 2, actLabel: 'Act II — Severnaya, Siberia · 1997',
-  name: 'DEEP FREEZE', location: 'Severnaya Bunker · Sub-level 2 · Siberia', date: '8 November 1997 · 16:05',
+  id: 'bunker', code: '05 / II', act: 2, actLabel: 'Act II — Zarya, Siberia · 1997',
+  name: 'DEEP FREEZE', location: 'Zarya Bunker · Sub-level 2 · Siberia', date: '8 November 1997 · 16:05',
   music: 'bunker', surface: 'metal',
-  briefM: `Below the snow, Severnaya is a warren of Cold War concrete: an operations floor, staff quarters, a hardened server hall, and two research rooms at the back of the complex. MERIDIAN's technicians are still working.<br><br>Their guidance core is down here — the machine that turns GOLDFINCH's telemetry into a firing solution. Before you break it, find Nadia Kuznetsova. She wrote half of the GOLDFINCH software and MERIDIAN is holding her in the back rooms. M needs her alive and out.`,
-  briefQ: `FN 57 and an Adler K4. The Level 2 door at the far end of the operations hall is keycard-locked — the card is in the staff quarters off the east wall. The armory, opposite, uses a door decoder; there is an Velox PDW on its rack if you can open it.<br><br>On Secret Agent clearance, shoot out the guidance core in the lab behind the left-hand door. It is volatile. On 00 Agent, the archive terminal in the server hall needs the covert modem. The emergency lift behind the guidance lab is your way out.`,
+  briefM: `Below the snow, Zarya is a warren of Cold War concrete: an operations floor, staff quarters, a hardened server hall, and two research rooms at the back of the complex. MERIDIAN's technicians are still working.<br><br>Their guidance core is down here — the machine that turns GOLDFINCH's telemetry into a firing solution. Before you break it, find Nadia Kuznetsova. She wrote half of the GOLDFINCH software and MERIDIAN is holding her in the back rooms. The Deputy Director needs her alive and out.`,
+  briefQ: `FN 57 and an Adler K4. The Level 2 door at the far end of the operations hall is keycard-locked — the card is in the staff quarters off the east wall. The armory, opposite, uses a door decoder; there is a Velox PDW on its rack if you can open it.<br><br>On Case Officer clearance, shoot out the guidance core in the lab behind the left-hand door. It is volatile. On Deep Cover, the archive terminal in the server hall needs the covert modem. The emergency lift behind the guidance lab is your way out.`,
   tips: [
     'The Level 2 keycard is on the table in the staff quarters, east side of the operations hall.',
-    'The armory (west side, decoder lock) holds an Velox PDW, mines and grenades.',
+    'The armory (west side, decoder lock) holds a Velox PDW, mines and grenades.',
     'Nadia is in the holding block off the north-east corner of the server hall. Free her, do not hit her.',
     'The guidance core is in the lab beyond the left-hand door at the back of the server hall. Stand back when it goes.',
     'The emergency lift is in the north-west corner of the guidance lab. It opens when your objectives are done.'

@@ -1,4 +1,4 @@
-// Q-Watch avatar: 3D bust of Crow (rig v2 GFCH built from the rigged mesh tools/gnm/gnm_body_me_rigged.glb) in the watch screen.
+// Ops Watch avatar: 3D bust of Crow (rig v2 GFCH built from the rigged mesh tools/gnm/gnm_body_me_rigged.glb) in the watch screen.
 import * as THREE from 'three';
 import { Character } from './character.js';
 import { loadChar } from './chars.js';

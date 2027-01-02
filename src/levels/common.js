@@ -27,15 +27,26 @@ export function palm(w, x, z, y = 0, h = 5.5) {
 }
 
 export function rock(w, x, z, y = 0, r = 1.6, opts = {}) {
+  // Seeded by position so the rock looks the same on every load and the collider below can match it.
+  const hs = (n) => { const v = Math.sin(x * 12.9898 + z * 78.233 + r * 37.719 + n * 91.7) * 43758.5453; return v - Math.floor(v); };
   const geo = new THREE.DodecahedronGeometry(r, 0);
   const m = new THREE.Mesh(geo, getMat(opts.mat || 'rock'));
   m.position.set(x, y + r * (opts.flat ? 0.35 : 0.62), z);
-  m.scale.set(1 + Math.random() * 0.5, (opts.flat ? 0.55 : 0.8) + Math.random() * 0.4, 1 + Math.random() * 0.5);
-  m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); m.castShadow = true; m.receiveShadow = true;
+  m.scale.set(1 + hs(1) * 0.5, (opts.flat ? 0.55 : 0.8) + hs(2) * 0.4, 1 + hs(3) * 0.5);
+  m.rotation.set(hs(4) * 3, hs(5) * 3, hs(6) * 3); m.castShadow = true; m.receiveShadow = true;
   w.root.add(m);
   if (opts.solid !== false) {
-    const rx = r * 0.82, ry = r * (opts.flat ? 0.55 : 0.75);
-    w.solids.push({ minX: x - rx, maxX: x + rx, minY: y, maxY: y + ry, minZ: z - rx, maxZ: z + rx, tag: 'world', enabled: true, mat: 'rock' });
+    // World-space bounds of the mesh itself: bullets, line of sight and walking stop at the visible rock.
+    m.updateMatrix();
+    const v = new THREE.Vector3(), pos = geo.attributes.position;
+    let minX = Infinity, maxX = -Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+      if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+      if (v.y > maxY) maxY = v.y;
+      if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+    }
+    w.solids.push({ minX, maxX, minY: y, maxY: Math.max(y + 0.35, maxY), minZ, maxZ, tag: 'world', enabled: true, mat: 'rock' });
   }
   return m;
 }
@@ -44,15 +55,36 @@ export function rock(w, x, z, y = 0, r = 1.6, opts = {}) {
 export function cliff(w, x1, z1, x2, z2, y0, h, opts = {}) {
   const mat = opts.mat || 'rock';
   const r = rng(opts.seed || Math.floor(x1 * 13 + z1 * 7 + x2 * 3 + z2 * 5 + 99));
-  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, sx = Math.abs(x2 - x1), sz = Math.abs(z2 - z1);
-  w.ext(x1, z1, x2, z2, y0, y0 + h, mat, { receive: true });
+  const sx = Math.abs(x2 - x1), sz = Math.abs(z2 - z1);
+  const xa = Math.min(x1, x2), xb = Math.max(x1, x2), za = Math.min(z1, z2), zb = Math.max(z1, z2);
+  const wall = w.ext(x1, z1, x2, z2, y0, y0 + h, mat, { receive: true });
   const n = Math.max(2, Math.floor(Math.max(sx, sz) / 5));
+  const v = new THREE.Vector3();
+  let top = y0 + h;
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n; const px = x1 + sx * (t + (r() - 0.5) * 0.08), pz = z1 + sz * (t + (r() - 0.5) * 0.08);
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.min(sx, sz) * 0.55 + r() * 1.4, 0), getMat(mat));
-    m.position.set(px, y0 + h * (0.35 + r() * 0.75), pz); m.scale.set(1 + r(), 0.7 + r() * 0.8, 1 + r()); m.rotation.set(r() * 3, r() * 3, r() * 3); m.castShadow = false; m.receiveShadow = true;
+    const t = (i + 0.5) / n; let px = x1 + sx * (t + (r() - 0.5) * 0.08), pz = z1 + sz * (t + (r() - 0.5) * 0.08);
+    const geo = new THREE.DodecahedronGeometry(Math.min(sx, sz) * 0.55 + r() * 1.4, 0);
+    const m = new THREE.Mesh(geo, getMat(mat));
+    const py = y0 + h * (0.35 + r() * 0.75);
+    let scX = 1 + r(), scY = 0.7 + r() * 0.8, scZ = 1 + r();
+    m.rotation.set(r() * 3, r() * 3, r() * 3);
+    // Keep every boulder inside the cliff's solid footprint so nothing visible sticks out to shoot through;
+    // only the rocky crest may rise above the wall top, and the solid is extended up to that crest.
+    m.scale.set(scX, scY, scZ); m.updateMatrix();
+    const pos = geo.attributes.position; let ex = 0, ey = 0, ez = 0;
+    for (let j = 0; j < pos.count; j++) {
+      v.fromBufferAttribute(pos, j).applyMatrix4(m.matrix);
+      ex = Math.max(ex, Math.abs(v.x)); ey = Math.max(ey, Math.abs(v.y)); ez = Math.max(ez, Math.abs(v.z));
+    }
+    const fit = Math.min(1, (sx / 2 - 0.05) / ex, (sz / 2 - 0.05) / ez);
+    m.scale.set(scX * fit, scY * fit, scZ * fit); ex *= fit; ey *= fit; ez *= fit;
+    px = Math.min(Math.max(px, xa + ex + 0.02), xb - ex - 0.02);
+    pz = Math.min(Math.max(pz, za + ez + 0.02), zb - ez - 0.02);
+    m.position.set(px, py, pz); m.castShadow = false; m.receiveShadow = true;
     w.root.add(m);
+    top = Math.max(top, py + ey);
   }
+  if (wall.userData.solid) wall.userData.solid.maxY = top;
 }
 
 export function mountains(w, list, mat = 'rock') {

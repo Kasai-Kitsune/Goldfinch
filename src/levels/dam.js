@@ -13,13 +13,13 @@ export default {
   id: 'dam', code: '01 / I', act: 1, actLabel: 'Act I — Arkhangelsk, USSR · 1986',
   name: 'COLD WATER', location: 'Byeloye More Dam · Arkhangelsk, USSR', date: '12 March 1986 · 04:40',
   music: 'dam', surface: 'snow',
-  briefM: `Welcome to the field, Crow. Nine years ago, before you wore the number, MI6 sent two agents into the Soviet Union to shut down a chemical weapons plant hidden beneath the Byeloye More Dam. You are the second one in — <em>006</em> is already inside.<br><br>Your insertion point is the service road three kilometres south of the dam. A bungee platform on the north face gives you a quiet way down to the facility. Everything between here and that platform is theirs: checkpoints, a vehicle tunnel, and a guard detail on the dam itself.`,
-  briefQ: `The silenced FN 57 is standard for cold entries — it will drop a sentry without waking the barracks, provided you hit something vital. You will find a sniper rifle on the first watchtower; use it to sweep the towers and their alarm posts before you step onto the crest.<br><br>The covert modem is in your kit. On 00 Agent clearance, install it on the data terminal behind the checkpoint hut, and pull the transaction records from the mainframes in the old pump control room if Command asks for the backup.`,
+  briefM: `Welcome to the field, Crow. Nine years ago the Agency lost contact with one of its officers at the Byeloye More Dam — Viktor Voss, your old partner. His last report said the chemical plant buried under the dam had been sealed for good. It had not.<br><br>Tonight MERIDIAN has the plant running again, and Voss is inside, running its security. He is not on your side. Your insertion point is the service road three kilometres south of the dam; a bungee platform on the north face takes you down to the facility. Everything between the road and that platform is theirs: checkpoints, a vehicle tunnel, and a guard detail on the dam itself.`,
+  briefQ: `The silenced FN 57 is standard for cold entries — it will drop a sentry without waking the barracks, provided you hit something vital. You will find a sniper rifle on the first watchtower; use it to sweep the towers and their alarm posts before you step onto the crest.<br><br>The covert modem is in your kit. On Deep Cover clearance, install it on the data terminal behind the checkpoint hut, and pull the transaction records from the mainframes in the old pump control room if Langley asks for the backup.`,
   tips: [
     'Shoot the four alarm bells (red boxes on posts) before they are rung. An officer can reach one in seconds.',
     'The checkpoint gate is padlocked. Aim carefully and shoot the lock off, then get through before the alarm brings reinforcements.',
     'A sniper rifle waits at the top of the first watchtower, south of the tunnel.',
-    'On 00 Agent: the pump control room is down the stairwell at the west side of the checkpoint yard.'
+    'On Deep Cover: the pump control room is down the stairwell at the west side of the checkpoint yard.'
   ],
   objectives: [
     { id: 'A', text: 'Neutralize all alarms', diff: 1 },

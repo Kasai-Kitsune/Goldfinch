@@ -1,18 +1,18 @@
-// MISSION 04 — SURFACE. Severnaya Ground Station, Siberia, 1997.
+// MISSION 04 — SURFACE. Zarya Ground Station, Siberia, 1997.
 import * as THREE from 'three';
 import { getMat } from '../engine/textures.js';
 import { cliff, mountains, snowFX, crateStack, beacon, lampPost, watchtower, truck, rock, railing } from './common.js';
 
 export default {
-  id: 'surface', code: '04 / II', act: 2, actLabel: 'Act II — Severnaya, Siberia · 1997',
-  name: 'FROZEN SIGNAL', location: 'Severnaya Ground Station · Siberia', date: '8 November 1997 · 15:20',
+  id: 'surface', code: '04 / II', act: 2, actLabel: 'Act II — Zarya, Siberia · 1997',
+  name: 'FROZEN SIGNAL', location: 'Zarya Ground Station · Siberia', date: '8 November 1997 · 15:20',
   music: 'surface', surface: 'snow',
-  briefM: `Eleven years, Crow. Severnaya is ours again — and MERIDIAN has taken it. The GOLDFINCH ground station sits on top of the old bunker, and the uplink array is feeding Silas Kane his targeting data.<br><br>The compound is fenced, floodlit and full of patrols. Get inside, abort the uplink from the array console, take the bunker keycard from the communications hut, and get underground. Expect the alarm the moment the signal drops.`,
-  briefQ: `FN 57 and Sokol 7, as before. A sniper rifle waits at the foot of the west watchtower. The uplink console is at the base of the big dish; aborting it takes a few seconds and will bring every guard in the compound down on you.<br><br>On Secret Agent clearance, kill the backup generator in its shed east of the yard. That cuts power to the cameras and gives you a blind approach. On 00 Agent, the comms hut mainframe needs the covert modem before you go underground.`,
+  briefM: `Eleven years, Crow. Zarya was mothballed when the Wall came down — and now MERIDIAN has switched it back on. The GOLDFINCH ground station sits on top of the old bunker, and the uplink array is feeding Silas Kane his targeting data.<br><br>The compound is fenced, floodlit and full of patrols. Get inside, abort the uplink from the array console, take the bunker keycard from the communications hut, and get underground. Expect the alarm the moment the signal drops.`,
+  briefQ: `FN 57 and Sokol 7, as before. A sniper rifle waits at the foot of the west watchtower. The uplink console is at the base of the big dish; aborting it takes a few seconds and will bring every guard in the compound down on you.<br><br>On Case Officer clearance, kill the backup generator in its shed east of the yard. That cuts power to the cameras and gives you a blind approach. On Deep Cover, the comms hut mainframe needs the covert modem before you go underground.`,
   tips: [
     'The uplink console is on the south side of the big dish pedestal. Start the abort, then be ready to fight.',
     'The bunker keycard is on the desk inside the communications hut.',
-    'Generator shed (Secret Agent+): a few rifle rounds into the machine will do it. Cameras go offline when it blows.',
+    'Generator shed (Case Officer+): a few rifle rounds into the machine will do it. Cameras go offline when it blows.',
     'Cameras trigger the alarm when they hold you in view. Break line of sight or shoot them.',
     'The blast door at the north end of the compound needs the bunker keycard.'
   ],
@@ -59,7 +59,7 @@ export default {
     for (let z = -30; z <= 12; z += 5.25) for (const sx of [-30, 30]) w.box(sx, 0, z, 0.1, 2.65, 0.1, 'metal', { solid: false });
     w.box(-3.65, 0, 14, 0.7, 3.4, 0.7, 'concreteDark'); w.box(3.65, 0, 14, 0.7, 3.4, 0.7, 'concreteDark');
     w.door({ id: 'surf-gate', x: 0, z: 14, y: 0, w: 6.4, h: 2.6, axis: 'x', mat: 'metalDark', name: 'Compound gate', double: true, window: false });
-    w.sign('SEVERNAYA GROUND STATION — RESTRICTED', 0, 3.15, 13.72, 5.6, 0.5, 0, { bg: '#b02a20', fg: '#fff1dc', border: '#f3e2c0' });
+    w.sign('ZARYA GROUND STATION — RESTRICTED', 0, 3.15, 13.72, 5.6, 0.5, 0, { bg: '#b02a20', fg: '#fff1dc', border: '#f3e2c0' });
     w.lamp(0, 3.4, 12.8, { color: 0xe2ecff, intensity: 22, dist: 17, fixture: 'ceiling', fixtureMat: 'lamp', fw: 0.6, fd: 0.3, lightY: 3.1 });
     // outside start props
     crateStack(w, -6.4, 36.6, 0, [[0, 0, 0], [1.15, 0, 0], [0.55, 1.1, 0]]);
@@ -191,7 +191,7 @@ export default {
     w.ext(-4.4, -32.6, -2.8, -31.4, 0, 4.7, 'concreteDark'); w.ext(2.8, -32.6, 4.4, -31.4, 0, 4.7, 'concreteDark'); w.ext(-4.4, -32.6, 4.4, -31.4, 3.4, 4.75, 'concreteDark');
     w.ext(-2.8, -32.02, -2.62, -31.92, 0, 3.4, 'hazard', { solid: false, cast: false }); w.ext(2.62, -32.02, 2.8, -31.92, 0, 3.4, 'hazard', { solid: false, cast: false });
     w.ext(-2.8, -32.02, 2.8, -31.92, 3.24, 3.4, 'hazard', { solid: false, cast: false });
-    w.sign('SEVERNAYA GROUND STATION — BUNKER 1', 0, 4.07, -31.38, 6.6, 0.56, 0, { bg: '#1d2b3b', fg: '#e6dcc4', border: '#d9a93f', tw: 1024 });
+    w.sign('ZARYA GROUND STATION — BUNKER 1', 0, 4.07, -31.38, 6.6, 0.56, 0, { bg: '#1d2b3b', fg: '#e6dcc4', border: '#d9a93f', tw: 1024 });
     const bunkerDoor = w.door({ id: 'bunker-blast', x: 0, z: -31.9, y: 0, w: 5.6, h: 3.4, axis: 'x', mat: 'metalDark', name: 'Bunker blast door', locked: true, key: 'bunkercard', double: true, window: false });
     bunkerDoor.led.scale.set(2.4, 2.4, 1);
     const alarm2 = w.alarm('alarm2', -3.6, 2.2, -31.38, 'z+');

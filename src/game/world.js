@@ -385,7 +385,13 @@ export class World {
     return it;
   }
 
-  removeInteract(it) { const i = this.interactables.indexOf(it); if (i >= 0) this.interactables.splice(i, 1); if (this.focus === it) this.focus = null; }
+  removeInteract(it) {
+    const i = this.interactables.indexOf(it); if (i >= 0) this.interactables.splice(i, 1);
+    if (this.focus === it) {
+      this.focus = null; this._focusT = 0; this.game.interactHold = 0;
+      if (this.game.hud) this.game.hud.setPrompt(null, null);
+    }
+  }
 
   waypoint(x, z, label = '●', active = null, kind = 'obj', id = null) { const wp = { x, z, label, active, kind, id }; this.waypoints.push(wp); return wp; }
   clearWaypoint(id) { const i = this.waypoints.findIndex((w) => w.id === id); if (i >= 0) this.waypoints.splice(i, 1); }
@@ -859,6 +865,7 @@ export class World {
         }
         if (best !== this.focus) { this.focus = best; g.hud.setPrompt(best ? (typeof best.prompt === 'function' ? best.prompt(g) : best.prompt) : null, best && best.hold ? 0 : null); g.interactHold = 0; }
         else if (best) g.hud.setPrompt(typeof best.prompt === 'function' ? best.prompt(g) : best.prompt, best.hold ? g.interactHold / best.hold : null);
+        else g.hud.setPrompt(null, null);
       }
     }
     // updaters

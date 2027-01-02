@@ -1,4 +1,4 @@
-// GOLDFINCH entry point: renderer, screens boot, main loop.
+// SILVERFINCH entry point: renderer, screens boot, main loop.
 import * as THREE from 'three';
 import { input } from './engine/input.js';
 import { audio } from './engine/audio.js';

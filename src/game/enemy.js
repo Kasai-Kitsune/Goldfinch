@@ -34,6 +34,7 @@ const ACC_MUL = [0.55, 0.85, 1.12];
 const SIGHT_MUL = [0.85, 1.0, 1.15];
 const DETECT_MUL = [0.62, 0.9, 1.15];
 const REACT_DELAY = [0.75, 0.5, 0.3];
+const SURRENDER_KNEEL_AFTER = 3.2; // seconds with arms straight up before the soldier kneels
 
 export class Enemy {
   constructor(game, def) {
@@ -82,8 +83,8 @@ export class Enemy {
     this.fireCd = 0; this.burstLeft = 0; this.burstPause = 0; this.strafeDir = Math.random() > 0.5 ? 1 : -1; this.strafeT = 1 + Math.random() * 2;
     this.vy = 0; this.onGround = true; this.hvel = new THREE.Vector2(0, 0);
     this.moveTarget = null; this.onArrive = null; this.pathSpeed = this.speed;
-    this.surrenderT = 0; this.alarmT = 0; this.searchT = 0;
-    this.aiming = false; this.moving = false; this.aimPitch = 0; this.cower = false; this.surrendering = false;
+    this.alarmT = 0; this.searchT = 0;
+    this.aiming = false; this.moving = false; this.aimPitch = 0; this.cower = false;
     this.deadT = 0; this.hitFlash = 0;
     this.facingYaw = this.yaw;
     this.wasThreatened = false;
@@ -117,19 +118,22 @@ export class Enemy {
     if (this.hp <= 0) { this.die(info); return; }
     if (this.civilian) { this.alertCivilian(true); return; }
     if (!this.hostile) return;
+    if (this.state === 'surrender') { this.lastSeen = g.player.pos.clone(); return; }
     if (this.state !== 'combat' && this.state !== 'alarmRun') this.enterCombat(info.dir ? this.pos.clone().addScaledVector(info.dir, -1) : g.player.pos, true);
     else this.lastSeen = g.player.pos.clone();
-    // chance to surrender when badly hurt
+    // chance to surrender when badly hurt; a surrender is permanent
     const chance = this.boss ? 0 : (this.def.surrenderChance ?? (this.diff === 0 ? 0.4 : this.diff === 1 ? 0.3 : 0.18));
-    if (this.hp < this.maxHp * 0.34 && this.state !== 'surrender' && Math.random() < chance) {
-      this.state = 'surrender'; this.surrendering = true; this.surrenderT = 6.5 + Math.random() * 2; this.burstLeft = 0;
+    if (this.hp < this.maxHp * 0.34 && Math.random() < chance) {
+      this.state = 'surrender'; this.stateT = 0; this.burstLeft = 0; this.moveTarget = null; this.aiming = false;
+      g.stats.surrenders++;
       this.bark(['Do not shoot! I surrender!', 'Please! No more!', 'I give up!'], 0.5);
     }
   }
 
   die(info = {}) {
     const g = this.game;
-    this.alive = false; this.hp = 0; this.state = 'dead'; this.surrendering = false; this.aiming = false;
+    const wasSurrendered = this.state === 'surrender';
+    this.alive = false; this.hp = 0; this.state = 'dead'; this.aiming = false;
     const fallDir = info.dir ? new THREE.Vector3(info.dir.x, 0, info.dir.z) : new THREE.Vector3();
     // fall away from shooter (rig rotates backward relative to facing)
     this.char.deadDir = info.dir ? (Math.random() > 0.5 ? 1 : -1) : -1;
@@ -143,8 +147,11 @@ export class Enemy {
     }
     // hand the current pose to the ragdoll: the shot direction and the body's own velocity kick it over
     if (this.char.startRagdoll) this.char.startRagdoll({ dir: fallDir, part: info.part, vel: new THREE.Vector3(this.hvel.x, 0, this.hvel.z), strength: info.source === 'explosion' ? 3.6 : info.source === 'tank' || info.source === 'barrel' ? 3.2 : (info.part === 'head' ? 2.4 : 2.0) }, g.world);
-    if (info.part === 'head') g.stats.headshots++;
-    if (this.hostile) g.stats.kills++;
+    if (this.hostile) {
+      g.stats.kills++;
+      if (info.part === 'head') g.stats.headshots++;
+      if (wasSurrendered) g.stats.surrenderedKills++;
+    }
     if (this.boss) g.onBossDown(this);
     g.onEnemyKilled(this, info);
     if (this.onDeath) this.onDeath(g, this, info);
@@ -152,9 +159,9 @@ export class Enemy {
 
   // ---------- state transitions ----------
   enterCombat(threatPos, fromDamage = false, fromAlert = false) {
-    if (!this.hostile || !this.alive) return;
+    if (!this.hostile || !this.alive || this.state === 'surrender') return;
     if (this.state === 'combat' || this.state === 'alarmRun') { if (!fromDamage) this.lastSeen = threatPos.clone(); return; }
-    this.state = 'combat'; this.stateT = 0; this.surrendering = false; this.cower = false;
+    this.state = 'combat'; this.stateT = 0; this.cower = false;
     this.lastSeen = threatPos ? threatPos.clone() : this.game.player.pos.clone();
     this.detect = 1; this.reactT = REACT_DELAY[this.diff] * (fromDamage ? 0.55 : 1);
     this.bark(this.td.bark, 0.75);
@@ -207,13 +214,13 @@ export class Enemy {
     if (!this.alive) return;
     this.moveTarget = { x, z, y: opts.y ?? this.pos.y }; this.pathSpeed = opts.speed ?? this.speed; this.run = opts.run ?? true;
     this.onArrive = opts.onArrive || null; this.state = 'scriptedMove'; this.stateT = 0; this.arriveDist = opts.arriveDist ?? 0.6;
-    this.cower = false; this.surrendering = false;
+    this.cower = false;
     this.fixedYaw = null; this.faceTarget = opts.face ? { x: opts.face[0], z: opts.face[1] } : null;
   }
   faceTo(x, z) { const dx = x - this.pos.x, dz = z - this.pos.z; this.yaw = Math.atan2(-dx, -dz); }
   freeHostage() {
     if (!this.alive || !this.hostage || this.state !== 'bound') return;
-    this.state = 'scriptedMove'; this.cower = false; this.surrendering = false;
+    this.state = 'scriptedMove'; this.cower = false;
     const g0 = this.goal || { x: this.pos.x + 6, z: this.pos.z + 6 };
     const legs = Array.isArray(g0) ? g0.slice() : [g0];
     const next = () => {
@@ -248,7 +255,7 @@ export class Enemy {
         const flee = new THREE.Vector3(this.pos.x - player.pos.x, 0, this.pos.z - player.pos.z);
         if (flee.lengthSq() < 0.01) flee.set(1, 0, 0); flee.normalize();
         const spd = this.speed * 1.55;
-        this.cower = false; this.surrendering = false;
+        this.cower = false;
         const hit = this.moveBy(flee.x * spd * dt, flee.z * spd * dt, dt);
         if (hit || this.stateT > 4.5) { this.state = 'cower'; this.stateT = 0; }
         this.faceDir(flee.x, flee.z, dt, 10);
@@ -290,11 +297,12 @@ export class Enemy {
     if (g.playerFlashlight) visMul *= 1;
     if (this.game.meta?.stealthBonus) visMul *= 0.8;
     if (this.state === 'surrender') {
-      this.surrenderT -= dt;
-      if (this.surrenderT <= 0) { this.surrendering = false; this.enterCombat(player.pos); }
-      this.aiming = false; this.yaw = Math.atan2(-(player.pos.x - this.pos.x), -(player.pos.z - this.pos.z));
+      // Permanent: arms fully up first, then kneel with hands over the head like a scientist.
+      const kneeling = this.stateT >= SURRENDER_KNEEL_AFTER;
+      this.cower = kneeling; this.aiming = false;
+      this.yaw = Math.atan2(-(player.pos.x - this.pos.x), -(player.pos.z - this.pos.z));
       this.mesh.rotation.y = this.yaw + Math.PI;
-      this.animate(dt, { surrender: true, aiming: false, cower: false });
+      this.animate(dt, kneeling ? { surrender: false, cower: true, aiming: false } : { surrender: true, aiming: false, cower: false });
       return;
     }
 

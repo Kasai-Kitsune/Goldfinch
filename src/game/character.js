@@ -294,10 +294,10 @@ export class Character {
       q.upperArmL.slerp(qFromEuler(-2.30, 0.12, 0.62, TQ1), cower); q.forearmL.slerp(qFromEuler(-1.95, 0, 0, TQ2), cower);
       q.upperArmR.slerp(qFromEuler(-2.30, -0.12, -0.62, TQ1), cower); q.forearmR.slerp(qFromEuler(-1.95, 0, 0, TQ2), cower);
     }
-    // surrender: arms raised, hands beside the head
+    // surrender: both arms straight up overhead (used only by the surrender state)
     if (up > 0.01) {
-      q.upperArmL.slerp(qFromEuler(-2.58, 0.05, 0.30, TQ1), up); q.forearmL.slerp(qFromEuler(-0.62, 0, 0, TQ2), up);
-      q.upperArmR.slerp(qFromEuler(-2.58, -0.05, -0.30, TQ1), up); q.forearmR.slerp(qFromEuler(-0.62, 0, 0, TQ2), up);
+      q.upperArmL.slerp(qFromEuler(-3.06, 0, 0.05, TQ1), up); q.forearmL.slerp(qFromEuler(-0.03, 0, 0, TQ2), up);
+      q.upperArmR.slerp(qFromEuler(-3.06, 0, -0.05, TQ1), up); q.forearmR.slerp(qFromEuler(-0.03, 0, 0, TQ2), up);
     }
     // flinch: shoulders shrug up
     q.clavicleL.setFromAxisAngle(TV1.set(0, 0, 1), fl * 0.22);

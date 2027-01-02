@@ -7,8 +7,8 @@ export default {
   id: 'facility', code: '02 / I', act: 1, actLabel: 'Act I — Arkhangelsk, USSR · 1986',
   name: 'COLD STORAGE', location: 'Byeloye Chemical Plant No. 7 · Arkhangelsk, USSR', date: '12 March 1986 · 06:15',
   music: 'facility', surface: 'metal',
-  briefM: `The dam gave us a door. Beneath it, Plant No. 7 refines a nerve agent the Kremlin calls <em>Sneg</em> — snow. Two pressurised agent tanks sit in the main laboratory and a night shift is still on the floor.<br><br>Go in through the north service yard and work down: entry corridor, reception hall, then the laboratory. Zero the agent stocks before anyone knows the plant has visitors. Dr. Volkov, the chief chemist, is being held in a cell off the lab. Whitehall wants him alive and talking if you can manage it.`,
-  briefQ: `The silenced FN 57 for the yard. The security office off the reception hall uses an electronic lock — the door decoder in your kit will open it, and the lab keycard is inside. On 00 Agent clearance, the control room computer behind the lab window must receive the covert modem before you leave, so Q Branch can pull the production ledgers.<br><br>The agent tanks are pressurised. One good burst each, from a distance. Do not stand next to them when they go.`,
+  briefM: `The dam gave us a door. Beneath it, Plant No. 7 refines a nerve agent the Kremlin calls <em>Sneg</em> — snow. Two pressurised agent tanks sit in the main laboratory and a night shift is still on the floor.<br><br>Go in through the north service yard and work down: entry corridor, reception hall, then the laboratory. Zero the agent stocks before anyone knows the plant has visitors. Dr. Volkov, the chief chemist, is being held in a cell off the lab. Langley wants him alive and talking if you can manage it.`,
+  briefQ: `The silenced FN 57 for the yard. The security office off the reception hall uses an electronic lock — the door decoder in your kit will open it, and the lab keycard is inside. On Deep Cover clearance, the control room computer behind the lab window must receive the covert modem before you leave, so Technical Services can pull the production ledgers.<br><br>The agent tanks are pressurised. One good burst each, from a distance. Do not stand next to them when they go.`,
   tips: [
     'Security office: face the lock with the door decoder selected and fire, or press [F] beside it with the decoder in your kit.',
     'The lab keycard is on a rack inside the security office.',
@@ -50,7 +50,7 @@ export default {
     w.pickup('ammo', '9mm', 7.9, 0.05, 42.6, { amount: 21 });
     truck(w, -4.4, 43.6, 0, { mat: 'navy', ry: 0, len: 5.6 });
     // spawn cover: a snow-capped boulder splits the south-east corner of the yard from the guards
-    rock(w, 4.5, 43.1, 0, 2.5, {});
+    rock(w, 4.0, 42.2, 0, 2.5, {});
     w.box(-1.8, 0, 45.2, 0.16, 4.6, 0.16, 'metalDark', { solid: false });
     w.box(1.8, 0, 45.2, 0.16, 4.6, 0.16, 'metalDark', { solid: false });
     w.ext(-2.2, 45.0, 2.2, 45.4, 4.6, 4.8, 'metalDark', { solid: false });

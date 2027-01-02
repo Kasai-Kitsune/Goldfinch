@@ -7,8 +7,8 @@ export default {
   id: 'jungle', code: '07 / III', act: 3, actLabel: 'Act III — Isla Ceniza · 2001',
   name: 'GREEN HELL', location: 'Isla Ceniza · Outer Trail & Ceniza Temple', date: '14 March 2001 · 06:20',
   music: 'jungle', surface: 'sand',
-  briefM: `The tracker on the guidance crate is still transmitting. It leads to Isla Ceniza, a volcanic rock in the southern Caribbean that does not appear on any chart MERIDIAN lets us see.<br><br>Their compound is built through an old Spanish temple complex: a beach landing, a jungle trail, a fenced outpost, then the ruins and the temple itself. GOLDFINCH's guidance module went in there. So is something else we need: the launch schedule. Find it, photograph it, and get inside the temple.<br><br>Watch for their drone guns. MERIDIAN has sown them along the approach.`,
-  briefQ: `FN 57 and a Sokol 7 rifle. The drone guns are tripod sentries with a red sensor eye — they track you before they fire, so kill them first. There is one on the trail, one at the inner gate of the outpost, and one covering the temple approach.<br><br>On Secret Agent clearance, destroy all three drone guns. On 00 Agent, also photograph the GOLDFINCH launch schedule at the command post in the ruins — the surveillance camera is in your kit. The temple entrance is at the top of the steps at the far end of the ruins.`,
+  briefM: `The tracker on the guidance crate is still transmitting. It leads to Isla Ceniza, a volcanic rock in the southern Caribbean that does not appear on any chart MERIDIAN lets us see.<br><br>Their compound is built through an old Spanish temple complex: a beach landing, a jungle trail, a fenced outpost, then the ruins and the temple itself. GOLDFINCH's guidance module went in there — and so did something else we need: the launch schedule. Find it, photograph it, and get inside the temple.<br><br>Watch for their drone guns. MERIDIAN has sown them along the approach.`,
+  briefQ: `FN 57 and a Sokol 7 rifle. The drone guns are tripod sentries with a red sensor eye — they track you before they fire, so kill them first. There is one on the trail, one at the inner gate of the outpost, and one covering the temple approach.<br><br>On Case Officer clearance, destroy all three drone guns. On Deep Cover, also photograph the GOLDFINCH launch schedule at the command post in the ruins — the surveillance camera is in your kit. The temple entrance is at the top of the steps at the far end of the ruins.`,
   tips: [
     'Follow the sand path north from the beach. A drone gun watches the trail ahead — flank it or shoot it from cover.',
     'The outpost gate is on the far side of the chain-link fence. The radio shed and guard hut are inside.',
@@ -44,7 +44,7 @@ export default {
     crateStack(w, -10.4, 62.6, 0.09, [[0, 0, 0], [0, 0, 1.1]]);
     w.crate(4.6, 65.6, -0.05, { size: 0.95, drop: { kind: 'ammo', id: 'rifle', amount: 30 } });
     // landing cover: a boulder on the beach hides the insertion point from the trail
-    rock(w, 1.4, 64.2, 0, 2.3, {});
+    rock(w, 1.4, 64.4, 0, 1.6, {});
     w.box(3.8, 0, 62.42, 0.14, 2.3, 0.14, 'woodDark', { solid: false });
     w.sign('ISLA CENIZA', 3.8, 1.95, 62.5, 2.4, 0.5, 0, { bg: '#3b2c1a', fg: '#f1e3c2', border: '#1e150c', size: 56 });
     w.pickup('medkit', 'medkit', -5.6, 0.05, 64.4, { amount: 30 });

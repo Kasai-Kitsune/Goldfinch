@@ -43,12 +43,12 @@ export default {
   id: 'runway', code: '03 / I', act: 1, actLabel: 'Act I — Arkhangelsk, USSR · 1986',
   name: 'COLD DEPARTURE', location: 'Arkhangelsk Military Airfield · USSR', date: '12 March 1986 · 17:50',
   music: 'runway', surface: 'snow',
-  briefM: `You are blown. The Arkhangelsk field is the only way out: a transport sits on the north apron, fuelled for a diplomatic run and guarded by the garrison's night shift.<br><br>Before you leave, Command wants teeth in this escape. Two MiG interceptors sit on the eastern apron — burn them where they stand so nobody follows you out. The flight crew is still working around the transport; they will notice a stranger in a parka sooner than the regulars will.`,
-  briefQ: `You carry the silenced FN 57 and a Sokol 7 rifle. The garrison keeps a sniper rifle at the base of the watchtower south-east of the apron — take it and sweep the fuel depot and tower before you cross the open ground.<br><br>On Secret Agent clearance, level the fuel depot west of the runway. On 00 Agent, use the surveillance camera to photograph the missile crates on the apron — one stack beside the south-east tower, one at the north-west corner of the apron.`,
+  briefM: `You are blown. The Arkhangelsk field is the only way out: a transport sits on the north apron, fuelled for a diplomatic run and guarded by the garrison's night shift.<br><br>Before you leave, Langley wants teeth in this escape. Two MiG interceptors sit on the eastern apron — burn them where they stand so nobody follows you out. The flight crew is still working around the transport; they will notice a stranger in a parka sooner than the regulars will.`,
+  briefQ: `You carry the silenced FN 57 and a Sokol 7 rifle. The garrison keeps a sniper rifle at the base of the watchtower south-east of the apron — take it and sweep the fuel depot and tower before you cross the open ground.<br><br>On Case Officer clearance, level the fuel depot west of the runway. On Deep Cover, use the surveillance camera to photograph the missile crates on the apron — one stack beside the south-east tower, one at the north-west corner of the apron.`,
   tips: [
     'Shoot each MiG until it explodes — rifle rounds into the fuselage work. Keep clear of the blast.',
-    'Fuel depot (Secret Agent+): one tank going up takes the whole row with it. Shoot from a distance.',
-    'Missile crates (00 Agent): select the camera gadget, aim at the crates and press Fire.',
+    'Fuel depot (Case Officer+): one tank going up takes the whole row with it. Shoot from a distance.',
+    'Missile crates (Deep Cover): select the camera gadget, aim at the crates and press Fire.',
     'The transport is at the north end of the apron, nose facing west. Board it once your objectives are done.',
     'The watchtower sniper has a clear view of the apron. Deal with him early.'
   ],
@@ -137,7 +137,7 @@ export default {
     w.ext(-16.35, 12.75, -15.65, 13.1, 0, 6.2, 'hazard', { solid: false, cast: false });
     w.ext(-16.35, 20.9, -15.65, 21.25, 0, 6.2, 'hazard', { solid: false, cast: false });
     w.ext(-16.35, 12.75, -15.65, 21.25, 5.95, 6.25, 'hazard', { solid: false, cast: false });
-    w.sign('HANGAR 1 — SEVERNAYA AIR CARGO', -15.72, 7.1, 17, 8.0, 0.75, Math.PI / 2, { bg: '#1d2b3b', fg: '#e6dcc4', border: '#d9a93f', tw: 1024 });
+    w.sign('HANGAR 1 — NORTHERN AIR CARGO', -15.72, 7.1, 17, 8.0, 0.75, Math.PI / 2, { bg: '#1d2b3b', fg: '#e6dcc4', border: '#d9a93f', tw: 1024 });
     w.lamp(-26, 7.75, 12.5, { color: 0xe4eeff, intensity: 26, dist: 24, fixture: 'ceiling', fixtureMat: 'lamp', fw: 1.6, fd: 0.5, lightY: 7.0 });
     w.lamp(-26, 7.75, 22.0, { color: 0xe4eeff, intensity: 26, dist: 24, fixture: 'ceiling', fixtureMat: 'lamp', fw: 1.6, fd: 0.5, lightY: 7.0 });
     crateStack(w, -33.6, 10.2, 0, [[0, 0, 0], [1.15, 0, 0], [0.55, 1.1, 0], [2.3, 0, 0]]);
@@ -205,7 +205,7 @@ export default {
     w.box(PX - 11.6, 4.7, PZ + 1.55, 1.3, 0.7, 0.1, 'black', { solid: false, cast: false });
     w.box(PX - 11.6, 4.7, PZ - 1.55, 1.3, 0.7, 0.1, 'black', { solid: false, cast: false });
     w.box(PX - 11.5, 2.1, PZ + 2.42, 2.6, 2.1, 0.1, 'metalDark', { solid: false, cast: false });
-    w.sign('SEVERNAYA AIR CARGO', PX - 1.5, 3.55, PZ + 2.67, 6.2, 0.62, 0, { bg: '#1c2738', fg: '#e8dcc0', border: '#d9a93f' });
+    w.sign('NORTHERN AIR CARGO', PX - 1.5, 3.55, PZ + 2.67, 6.2, 0.62, 0, { bg: '#1c2738', fg: '#e8dcc0', border: '#d9a93f' });
     // gear & wheels
     for (const gx of [PX - 9.5, PX + 0.5, PX + 10.5]) {
       w.box(gx, 0, PZ, 0.3, 1.6, 0.3, 'metalDark', { solid: false });
